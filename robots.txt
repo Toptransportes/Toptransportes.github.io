@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://toptransportesexecutivo.com.br/sitemap.xml
