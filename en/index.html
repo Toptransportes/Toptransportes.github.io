@@ -413,6 +413,33 @@
     }
     .lang-link:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
     .how::before { content: none; }
+  
+    .hero-bg { background: linear-gradient(90deg, rgba(10,10,10,0.94) 0%, rgba(10,10,10,0.78) 55%, rgba(10,10,10,0.5) 100%), url("../fotos/bento.webp") center / cover no-repeat; }
+    .dest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.2rem; }
+    .dest-card { display: flex; flex-direction: column; background: #111; border: 1px solid rgba(201,168,76,0.18); color: var(--white); text-decoration: none; transition: border-color 0.3s, transform 0.2s; }
+    .dest-card:hover { border-color: var(--gold); transform: translateY(-3px); }
+    .dest-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .dest-body { padding: 1.3rem 1.4rem 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .dest-body h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; }
+    .dest-body p { font-size: 0.92rem; color: var(--gray-light); line-height: 1.6; flex: 1; }
+    .dest-body span { color: var(--gold); font-size: 0.88rem; font-weight: 500; }
+    .routes { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.5rem; }
+    .routes a { border: 1px solid rgba(201,168,76,0.35); color: var(--white); text-decoration: none; padding: 0.75rem 1.1rem; font-size: 0.92rem; }
+    .routes a:hover { background: rgba(201,168,76,0.1); border-color: var(--gold); }
+    .reviews { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.2rem; margin: 2rem 0; }
+    .review { border: 1px solid rgba(201,168,76,0.18); padding: 1.6rem; background: rgba(201,168,76,0.03); }
+    .review b { color: var(--gold); letter-spacing: 0.15em; font-weight: 400; }
+    .review p { margin: 0.8rem 0; line-height: 1.7; color: var(--gray-light); }
+    .review small { color: var(--gray-light); font-size: 0.85rem; }
+    .quote { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 760px; }
+    .quote label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; color: var(--gray-light); min-width: 0; }
+    .quote input, .quote select { width: 100%; min-width: 0; background: #151515; border: 1px solid rgba(201,168,76,0.35); color: var(--white); font: inherit; font-size: 1rem; padding: 0.85rem; color-scheme: dark; border-radius: 0; }
+    .quote input:focus, .quote select:focus { outline: 2px solid var(--gold); }
+    .quote button { grid-column: 1 / -1; justify-content: center; border: 0; font-family: inherit; cursor: pointer; }
+    @media (max-width: 560px) { .quote { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .contact-card { width: 100%; padding: 1.5rem 0.8rem; } .contact-card-value { font-size: 0.95rem; overflow-wrap: anywhere; } }
+    .pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; margin: 0 0 2rem; position: relative; color: var(--gray-light); font-size: 0.95rem; }
+    .pay b { border: 1px solid rgba(201,168,76,0.35); padding: 0.55rem 1rem; font-weight: 500; color: var(--white); }
   </style>  
 </head>  
 <body>  
@@ -421,6 +448,7 @@
   <img alt="Top Transportes Executivo" src="../logo.jpg" style="height:45px;">
      </div> 
     <ul class="nav-links">  
+      <li><a href="#destinos">Destinations</a></li>
       <li><a href="#servicos">Services</a></li>  
       <li><a href="#sobre">About</a></li>  
       <li><a href="#contato">Contact</a></li>  
@@ -445,6 +473,38 @@
     </div>  
   </section>  
   <div class="divider"></div>  
+  <section class="section" id="destinos">
+    <div class="section-tag">Where we take you</div>
+    <h2>Our <em>destinations</em></h2>
+    <p class="section-intro">Tap a destination to ask for a quote on WhatsApp. The photos show our own cars.</p>
+    <div class="dest-grid">
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Porto%20Alegre%20Airport%20%28POA%29.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/aeroporto.webp" alt="Top Transportes car at the airport departures area" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Porto Alegre Airport (POA)</h3><p>To or from Salgado Filho Airport. Your driver monitors your flight.</p><span>Get a quote →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Caxias%20do%20Sul%20Airport%20%28CXJ%29.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/caxias.webp" alt="Top Transportes car at Caxias do Sul Airport" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Caxias do Sul Airport (CXJ)</h3><p>We pick you up on arrival or take you to your flight.</p><span>Get a quote →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Gramado%20and%20Canela.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/gramado.webp" alt="Top Transportes car at the Gramado gateway" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Gramado &amp; Canela</h3><p>A comfortable door-to-door ride through the mountains.</p><span>Get a quote →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Wineries%20and%20Vale%20dos%20Vinhedos.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/vinicola.webp" alt="Top Transportes car at a local winery" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Wineries &amp; Vale dos Vinhedos</h3><p>Enjoy the tastings and leave the driving to us.</p><span>Get a quote →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Hotels%20and%20restaurants.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/hotel.webp" alt="Top Transportes car in front of a hotel" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Hotels &amp; restaurants</h3><p>From your hotel to dinner and back, 24 hours a day.</p><span>Get a quote →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20a%20quote%20for%20a%20transfer%3A%20Around%20Bento%20Gon%C3%A7alves.%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A">
+        <img src="../fotos/aurora.webp" alt="Top Transportes car in Bento Gonçalves" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Around Bento Gonçalves</h3><p>Sights, events and appointments in the city.</p><span>Get a quote →</span></div>
+      </a>
+    </div>
+  </section>
+  <div class="divider"></div>
   <section class="section" id="servicos">  
     <div class="section-tag">What we offer</div>  
     <h2>Our <em>Services</em></h2>  
@@ -483,7 +543,8 @@
   <section class="contact-section" id="contato">  
     <div class="section-tag" style="justify-content:center;">Get in touch</div>  
     <h2>Book your <em>Transfer</em></h2>  
-    <p class="contact-sub">Send us a message in English on WhatsApp or by email.</p>  
+    <p class="contact-sub">Send us a message in English on WhatsApp or by email.</p>
+    <div class="contact-cards">  
       <a href="https://wa.me/5554999571460?text=Hello%21%20I%20would%20like%20to%20book%20a%20transfer.%0APick-up%3A%0ADrop-off%3A%0ADate%20and%20time%3A%0AFlight%20number%3A%0APassengers%20and%20bags%3A" class="contact-card">
   <div class="contact-card-icon">💬</div>
   <div class="contact-card-label">WhatsApp</div>
@@ -501,7 +562,6 @@
   <div class="contact-card-label">Email</div>
   <div class="contact-card-value">contato@toptransportesexecutivo.com.br</div>
 </a>
-</a>
 
 <a href="https://instagram.com/toptransportesofc" target="_blank" class="contact-card">
   <div class="contact-card-icon">📸</div>
@@ -515,7 +575,8 @@
   <div class="contact-card-label">Location</div>
   <div class="contact-card-value">Bento Gonçalves · RS, Brazil</div>
 </div>
-   
+    </div>
+    <div class="pay"><span>We accept:</span><b>💳 Card</b><b>💵 Cash</b><b>⚡ Pix</b></div>
     <div class="area-badge">We serve: Porto Alegre Airport · Bento Gonçalves · Vale dos Vinhedos · Garibaldi · Carlos Barbosa · Caxias do Sul · Gramado · Canela</div>  
   </section>  
   <footer>  
