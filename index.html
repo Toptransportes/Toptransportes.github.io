@@ -339,7 +339,7 @@
     .contact-card:hover {
       background: rgba(201,168,76,0.08);
       transform: translateY(-3px);
-    } background: rgba(201,168,76,0.05); transform: translateY(-4px); }  
+    }  
     .contact-card-icon { font-size: 1.8rem; margin-bottom: 0.8rem; }  
     .contact-card-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.4rem; }  
     .contact-card-value { font-size: 1rem; font-weight: 500; }  
@@ -412,6 +412,31 @@
       white-space: nowrap;
     }
     .lang-link:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+  
+    .hero-bg { background: linear-gradient(90deg, rgba(10,10,10,0.94) 0%, rgba(10,10,10,0.78) 55%, rgba(10,10,10,0.5) 100%), url("fotos/bento.webp") center / cover no-repeat; }
+    .dest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.2rem; }
+    .dest-card { display: flex; flex-direction: column; background: #111; border: 1px solid rgba(201,168,76,0.18); color: var(--white); text-decoration: none; transition: border-color 0.3s, transform 0.2s; }
+    .dest-card:hover { border-color: var(--gold); transform: translateY(-3px); }
+    .dest-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .dest-body { padding: 1.3rem 1.4rem 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .dest-body h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; }
+    .dest-body p { font-size: 0.92rem; color: var(--gray-light); line-height: 1.6; flex: 1; }
+    .dest-body span { color: var(--gold); font-size: 0.88rem; font-weight: 500; }
+    .routes { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.5rem; }
+    .routes a { border: 1px solid rgba(201,168,76,0.35); color: var(--white); text-decoration: none; padding: 0.75rem 1.1rem; font-size: 0.92rem; }
+    .routes a:hover { background: rgba(201,168,76,0.1); border-color: var(--gold); }
+    .reviews { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.2rem; margin: 2rem 0; }
+    .review { border: 1px solid rgba(201,168,76,0.18); padding: 1.6rem; background: rgba(201,168,76,0.03); }
+    .review b { color: var(--gold); letter-spacing: 0.15em; font-weight: 400; }
+    .review p { margin: 0.8rem 0; line-height: 1.7; color: var(--gray-light); }
+    .review small { color: var(--gray-light); font-size: 0.85rem; }
+    .quote { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 760px; }
+    .quote label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; color: var(--gray-light); min-width: 0; }
+    .quote input, .quote select { width: 100%; min-width: 0; background: #151515; border: 1px solid rgba(201,168,76,0.35); color: var(--white); font: inherit; font-size: 1rem; padding: 0.85rem; color-scheme: dark; border-radius: 0; }
+    .quote input:focus, .quote select:focus { outline: 2px solid var(--gold); }
+    .quote button { grid-column: 1 / -1; justify-content: center; border: 0; font-family: inherit; cursor: pointer; }
+    @media (max-width: 560px) { .quote { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .contact-card { width: 100%; padding: 1.5rem 0.8rem; } .contact-card-value { font-size: 0.95rem; overflow-wrap: anywhere; } }
   </style>  
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TaxiService", "@id": "https://toptransportesexecutivo.com.br/#empresa", "name": "Top Transportes Executivo", "url": "https://toptransportesexecutivo.com.br/", "logo": "https://toptransportesexecutivo.com.br/logo.jpg", "image": "https://toptransportesexecutivo.com.br/logo.jpg", "telephone": "+55 54 99957-1460", "email": "contato@toptransportesexecutivo.com.br", "address": {"@type": "PostalAddress", "addressLocality": "Bento Gonçalves", "addressRegion": "RS", "addressCountry": "BR"}, "areaServed": [{"@type": "City", "name": "Bento Gonçalves"}, {"@type": "City", "name": "Garibaldi"}, {"@type": "City", "name": "Carlos Barbosa"}, {"@type": "City", "name": "Caxias do Sul"}, {"@type": "City", "name": "Gramado"}, {"@type": "City", "name": "Canela"}, {"@type": "City", "name": "Porto Alegre"}], "sameAs": ["https://instagram.com/toptransportesofc"]}</script>
 </head>  
@@ -423,7 +448,8 @@
     <ul class="nav-links">  
       <li><a href="transfer-bento-goncalves/">Transfer</a></li>
       <li><a href="#servicos">Serviços</a></li>  
-      <li><a href="#sobre">Sobre</a></li>  
+      <li><a href="#avaliacoes">Avaliações</a></li>
+      <li><a href="#orcamento">Orçamento</a></li>  
       <li><a href="#contato">Contato</a></li>  
     </ul>  
     <a class="lang-link" href="en/" hreflang="en" lang="en">English</a>
@@ -436,7 +462,7 @@
       <p class="hero-sub">Corridas na cidade e transfer para o aeroporto de Porto Alegre, com segurança, pontualidade e conforto. Atendimento ágil pelo WhatsApp para você e sua empresa.</p>  
       <div class="hero-cta">  
         <a href="https://wa.me/5554999571460" class="btn-primary">💬 Solicitar Corrida</a>  
-        <a href="#servicos" class="btn-secondary">Ver Serviços →</a>  
+        <a href="#orcamento" class="btn-secondary">Montar orçamento →</a>  
       </div>  
     </div>  
     <div class="hero-stats">  
@@ -446,6 +472,48 @@
     </div>  
   </section>  
   <div class="divider"></div>  
+  <section class="section" id="destinos">
+    <div class="section-tag">Para onde levamos você</div>
+    <h2>Destinos do nosso <em>transfer</em></h2>
+    <p class="section-intro">Toque no destino e peça seu orçamento pelo WhatsApp. As fotos são dos nossos carros.</p>
+    <div class="dest-grid">
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20Bento%20Gon%C3%A7alves%20e%20aeroporto%20de%20Porto%20Alegre.">
+        <img src="fotos/aeroporto.webp" alt="Carro da Top Transportes no embarque do aeroporto" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Aeroporto de Porto Alegre</h3><p>Ida ou volta do Salgado Filho, com motorista monitorando seu voo.</p><span>Pedir orçamento →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20Bento%20Gon%C3%A7alves%20e%20aeroporto%20de%20Caxias%20do%20Sul.">
+        <img src="fotos/caxias.webp" alt="Carro da Top Transportes no aeroporto de Caxias do Sul" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Aeroporto de Caxias do Sul</h3><p>Buscamos você no desembarque ou levamos para o seu voo.</p><span>Pedir orçamento →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20Bento%20Gon%C3%A7alves%20e%20Gramado/Canela.">
+        <img src="fotos/gramado.webp" alt="Carro da Top Transportes no pórtico de Gramado" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Gramado e Canela</h3><p>Viagem tranquila pela Serra, de porta a porta.</p><span>Pedir orçamento →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20vin%C3%ADcolas%20e%20Vale%20dos%20Vinhedos.">
+        <img src="fotos/vinicola.webp" alt="Carro da Top Transportes em uma vinícola da região" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Vinícolas e Vale dos Vinhedos</h3><p>Aproveite as degustações sem se preocupar em dirigir.</p><span>Pedir orçamento →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20hotel%20e%20restaurante%20em%20Bento%20Gon%C3%A7alves.">
+        <img src="fotos/hotel.webp" alt="Carro da Top Transportes em frente a um hotel" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Hotéis e restaurantes</h3><p>Do hotel ao jantar e de volta, 24 horas por dia.</p><span>Pedir orçamento →</span></div>
+      </a>
+      <a class="dest-card" href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Gostaria%20de%20um%20or%C3%A7amento%20de%20transfer%3A%20passeio%20em%20Bento%20Gon%C3%A7alves.">
+        <img src="fotos/aurora.webp" alt="Carro da Top Transportes em Bento Gonçalves" loading="lazy" width="900" height="675" />
+        <div class="dest-body"><h3>Passeios em Bento Gonçalves</h3><p>Pontos turísticos, eventos e compromissos na cidade.</p><span>Pedir orçamento →</span></div>
+      </a>
+    </div>
+    <h3 style="margin-top:3rem;font-family:'Playfair Display',serif;font-size:1.4rem;">Peça pelo trajeto</h3>
+    <div class="routes">
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Aeroporto%20de%20Porto%20Alegre%3F">Bento Gonçalves ⇄ Aeroporto de Porto Alegre</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Aeroporto%20de%20Caxias%20do%20Sul%3F">Bento Gonçalves ⇄ Aeroporto de Caxias do Sul</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Gramado%3F">Bento Gonçalves ⇄ Gramado</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Canela%3F">Bento Gonçalves ⇄ Canela</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Caxias%20do%20Sul%3F">Bento Gonçalves ⇄ Caxias do Sul</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Garibaldi%3F">Bento Gonçalves ⇄ Garibaldi</a>
+      <a href="https://wa.me/5554999571460?text=Ol%C3%A1%21%20Quanto%20fica%20o%20transfer%20Bento%20Gon%C3%A7alves%20/%20Carlos%20Barbosa%3F">Bento Gonçalves ⇄ Carlos Barbosa</a>
+    </div>
+  </section>
+  <div class="divider"></div>
   <section class="section" id="servicos">  
     <div class="section-tag">O que oferecemos</div>  
     <h2>Nossos <em>Serviços</em></h2>  
@@ -471,16 +539,48 @@
         <li class="why-item"><div class="why-num">04</div><div class="why-text"><strong>Frota acompanhada em tempo real</strong><span>Monitoramento GPS ativo durante toda a corrida para sua segurança.</span></div></li>  
       </ul>  
     </div>  
-    <div class="why-right">  
-      <p class="testimonial-text">Uso o serviço da Top Transportes para levar clientes ao aeroporto. Nunca atrasaram uma vez sequer. Profissionalismo de verdade aqui na Serra Gaúcha.</p>  
-      <div class="testimonial-author">Cliente Corporativo · Bento Gonçalves</div>  
-    </div>  
+    <div class="why-right" style="padding:0;"><img src="fotos/vinhedos.webp" alt="Carro da Top Transportes em uma vinícola" loading="lazy" style="display:block;width:100%;height:auto;position:relative;" /></div>
   </section>  
   <div class="divider"></div>  
+  <section class="section" id="avaliacoes">
+    <div class="section-tag">Avaliações</div>
+    <h2>Nota <em>5,0</em> no Google</h2>
+    <div class="reviews">
+      <div class="review"><b aria-label="5 estrelas">★★★★★</b><p>“Pontual, educados, preço Justo carros bem higienizados”</p><small>Cláudio F. · avaliação no Google</small></div>
+      <div class="review"><b aria-label="5 estrelas">★★★★★</b><p>“Pontualidade e atenção especial.”</p><small>Luiz Lourenço S. · avaliação no Google</small></div>
+      <div class="review"><b aria-label="5 estrelas">★★★★★</b><p>“São motoristas preparados que fazem a diferença.”</p><small>Teresinha S. · avaliação no Google</small></div>
+    </div>
+    <a class="btn-secondary" href="https://www.google.com/maps/place/?q=place_id:ChIJGQr-ZS4jHJUR_V-dz7w-Wss" target="_blank" rel="noopener">Ver no Google →</a>
+  </section>
+  <div class="divider"></div>
+  <section class="section" id="orcamento">
+    <div class="section-tag">Orçamento rápido</div>
+    <h2>Monte seu <em>pedido</em></h2>
+    <p class="section-intro">Preencha e envie. O pedido abre pronto no seu WhatsApp.</p>
+    <form class="quote" id="quote">
+      <label>Saindo de<input name="de" required placeholder="Ex.: hotel em Bento Gonçalves" /></label>
+      <label>Indo para<input name="para" required placeholder="Ex.: aeroporto de Porto Alegre" /></label>
+      <label>Data<input name="data" type="date" required /></label>
+      <label>Horário<input name="hora" type="time" required /></label>
+      <label>Passageiros<input name="pax" type="number" min="1" max="60" value="1" required /></label>
+      <label>Tipo de viagem<select name="tipo"><option>Só ida</option><option>Ida e volta</option></select></label>
+      <button class="btn-primary" type="submit">💬 Enviar pelo WhatsApp</button>
+    </form>
+    <script>
+      document.getElementById('quote').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = new FormData(this), d = f.get('data').split('-').reverse().join('/');
+        var t = 'Olá! Gostaria de um orçamento.\nSaindo de: ' + f.get('de') + '\nIndo para: ' + f.get('para') + '\nData: ' + d + ' às ' + f.get('hora') + '\nPassageiros: ' + f.get('pax') + '\nViagem: ' + f.get('tipo');
+        window.location.href = 'https://wa.me/5554999571460?text=' + encodeURIComponent(t);
+      });
+    </script>
+  </section>
+  <div class="divider"></div>
   <section class="contact-section" id="contato">  
     <div class="section-tag" style="justify-content:center;">Fale conosco</div>  
     <h2>Solicite sua <em>Corrida</em></h2>  
-    <p class="contact-sub">Atendimento rápido pelo WhatsApp. Resposta em minutos.</p>  
+    <p class="contact-sub">Atendimento rápido pelo WhatsApp. Resposta em minutos.</p>
+    <div class="contact-cards">  
       <a href="https://wa.me/5554999571460" class="contact-card">
   <div class="contact-card-icon">💬</div>
   <div class="contact-card-label">WhatsApp Empresa</div>
@@ -498,7 +598,6 @@
   <div class="contact-card-label">E-mail</div>
   <div class="contact-card-value">contato@toptransportesexecutivo.com.br</div>
 </a>
-</a>
 
 <a href="https://instagram.com/toptransportesofc" target="_blank" class="contact-card">
   <div class="contact-card-icon">📸</div>
@@ -512,6 +611,7 @@
   <div class="contact-card-label">Localização</div>
   <div class="contact-card-value">Bento Gonçalves · RS</div>
 </div>
+    </div>
    
     <div class="area-badge">Atendemos: Aeroporto de Porto Alegre · Bento Gonçalves · Garibaldi · Carlos Barbosa · Caxias do Sul · Gramado · Canela</div>  
   </section>  
