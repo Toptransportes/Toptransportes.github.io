@@ -157,25 +157,29 @@ const MAX_ACC=40,MIN_STEP=10,GAP=15000;
 // (base + km + minutos do início ao fim) x dinâmica, nunca menos que a mínima.
 function fare(t,km,ms,mult){return Math.round(Math.max((t.base+km*t.km+ms/60000*t.min)*mult,t.mc)*100+1e-6)/100}
 function dist(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2),y=Math.sin((b[1]-a[1])*r/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y))}
-// Com a velocidade do GPS, km = velocidade x tempo: não soma o zigue-zague da posição.
-// Sem velocidade, ou depois de falha, usa a distância entre posições. mp guarda o método antigo para conferência.
+// Em trechos de 5 s ou mais, a velocidade diz quanto andou (D) e a posição confirma (S).
+// Só entra o que as duas confirmam: velocidade velha ou ponto pulando não vira km.
+function trecho(T,acc,fim){
+  if(!T.a)return;const S=dist(T.a,T.p),s=(T.fix-T.at)/1000,min=Math.max(MIN_STEP,acc*.6);
+  if(!fim&&(s<5||S<min))return;
+  T.m+=T.bad?(S>=min&&S/Math.max(s,1)>=.5?S:0):Math.min(T.D,S*1.3+5);T.a=T.p;T.at=T.fix;T.D=0;T.bad=false}
 function addFix(T,lat,lng,acc,now,speed){
   if(acc>MAX_ACC)return;
-  const p=[lat,lng],r=[+lat.toFixed(5),+lng.toFixed(5)],v=speed!=null&&isFinite(speed)?speed:null;
-  if(!T.a){T.a=T.b=T.p=p;T.fix=now;T.v=v;T.mp=0;T.pts.push(r);return}
+  const p=[lat,lng],r=[+lat.toFixed(5),+lng.toFixed(5)],v=speed!=null&&isFinite(speed)?(speed<.5?0:speed):null;
+  if(!T.a){Object.assign(T,{a:p,b:p,p,at:now,fix:now,v,D:0,bad:false,mp:0,md:0,nf:1,nv:0,mq:0});T.pts.push(r);return}
   const q=now-T.fix;if(q<=0)return;
   const s=q/1000,salto=dist(T.p,p);if(salto/Math.max(s,1)>60)return; // salto impossível
-  const gap=q>GAP&&salto>50,min=Math.max(MIN_STEP,acc*.6),parado=v!=null&&v<.7;
-  const db=dist(T.b,p);if(gap||(db>=min&&!(parado&&db<50))){T.mp+=db;T.b=p}
-  if(v!=null&&q<=3000){const m=(v+(T.v??v))/2;if(!parado||(T.v??0)>=.7)T.m+=m*s;T.a=p}
-  else if(v!=null){if(salto>=min)T.m+=salto;T.a=p}
-  else{const d=dist(T.a,p);if(gap||d>=min){T.m+=d;T.a=p}}
-  T.p=p;T.fix=now;T.v=v;
+  const gap=q>GAP&&salto>50;T.nf++;T.mq=Math.max(T.mq,q);if(v==null)T.nv++;
+  const db=dist(T.b,p);if(gap||(db>=Math.max(MIN_STEP,acc*.6)&&!(v===0&&db<50))){T.mp+=db;T.b=p}
+  if(gap){trecho(T,acc,true);T.m+=salto;T.a=p;T.at=now;T.D=0;T.bad=false}
+  else if(v==null)T.bad=true;else{const d=(v+(T.v??v))/2*s;T.D+=d;T.md+=d}
+  T.p=p;T.fix=now;T.v=v;trecho(T,acc,false);
   if(gap){T.gaps++;r.push(1);T.pts.push(r)}else if(dist(T.pts[T.pts.length-1],p)>=20)T.pts.push(r);
 }
+const diag=t=>t.nf?'Teste '+(t.ver||'site')+': '+dec(t.km)+' km; posição '+dec(t.kmp)+'; velocidade '+dec(t.kmd)+'; '+t.nf+' leituras; maior intervalo '+Math.round(t.mq/1000)+' s; sem velocidade '+t.nv+'.':'';
 
 /* ---------- estado ---------- */
-const N=window.Nativo||null,mx=m=>dec(m,1)+'x';
+const N=window.Nativo||null,VER=N&&N.versao?N.versao():'',mx=m=>dec(m,1)+'x';
 let cfg=load('top.cfg',null),T=N?null:load('top.ativa',null),H=load('top.hist',[]).filter(t=>t.mult),cur=null,last=null,watch=null,lock=null,follow=true,saved=0;
 let F=load('top.fin',[]);
 {const lim=Date.now()-30*864e5,old=H.filter(t=>t.ini<=lim);if(old.length){const tem=new Set(F.map(f=>f.id));for(const t of old)if(!tem.has(t.id))F.push({id:t.id,t:t.ini,tipo:'corrida',valor:Math.round((t.valor+(t.extra||0))*100)/100,km:t.km});if(store('top.fin',F)){H=H.filter(t=>t.ini>lim);store('top.hist',H)}}}
@@ -220,10 +224,10 @@ const multAgora=()=>T?T.mult:manual??dinamica(Date.now());
 document.querySelectorAll('.din button').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;if(T){T.mult=m;if(N)N.dinamica(m);else store('top.ativa',T)}else manual=m;tick()});
 $('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=multAgora();manual=null;route.clearLayers();follow=true;$('center').hidden=true;
   if(N){if(!N.iniciar(JSON.stringify({...TAR,mult})))toast('Libere a localização para iniciar.');tick();return}
-  T={id:now,ini:now,tar:TAR,mult,m:0,mp:0,gaps:0,pts:[],a:null,b:null,p:null,v:null,fix:0};addFix(T,last[0],last[1],last.acc,now);store('top.ativa',T);wake();tick()};
+  T={id:now,ini:now,tar:TAR,mult,m:0,gaps:0,pts:[],a:null,p:null,fix:0};addFix(T,last[0],last[1],last.acc,now);store('top.ativa',T);wake();tick()};
 $('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now();
-  if(N){const o=JSON.parse(N.finalizar());Object.assign(T,{m:o.m,mp:o.mp,gaps:o.gaps,pts:o.pts})}else if(T.a)T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)]);
-  const r={id:T.ini,ini:T.ini,fim:now,mot:cfg.nome,km:T.m/1000,kmp:(T.mp||0)/1000,mult:T.mult,tar:TAR,valor:fare(TAR,T.m/1000,now-T.ini,T.mult),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
+  if(N){const o=JSON.parse(N.finalizar());Object.assign(T,{m:o.m,mp:o.mp,md:o.md,nf:o.nf,nv:o.nv,mq:o.mq,gaps:o.gaps,pts:o.pts})}else if(T.a){trecho(T,0,true);T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)])}
+  const r={id:T.ini,ini:T.ini,fim:now,mot:cfg.nome,km:T.m/1000,kmp:(T.mp||0)/1000,kmd:(T.md||0)/1000,nf:T.nf||0,nv:T.nv||0,mq:T.mq||0,ver:VER,mult:T.mult,tar:TAR,valor:fare(TAR,T.m/1000,now-T.ini,T.mult),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
   H.unshift(r);saveH();if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r)};
 
 /* ---------- telas ---------- */
@@ -234,7 +238,7 @@ function show(s){if(s!=='cfg'&&!ready()){s='cfg'}
   if(s==='run'){gps();setTimeout(()=>map.invalidateSize(),0);tick()}
   if(s==='hist')list();if(s==='fin')fin();if(s==='est')est();if(s==='cfg')fill()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.s));
-function fill(){$('c-nome').value=cfg?cfg.nome:'';$('bolha').hidden=!N;if(N)$('aviso').textContent='Versão de teste: confira o valor com o Blumeter ou o rebU antes de cobrar.';
+function fill(){$('c-nome').value=cfg?cfg.nome:'';$('bolha').hidden=!N;if(N)$('aviso').textContent='Versão de teste '+VER+': confira o valor com o Blumeter ou o rebU antes de cobrar.';
   put($('tab'),[['Base',brl(TAR.base)],['Por km',brl(TAR.km)],['Por minuto',brl(TAR.min)],['Corrida mínima',brl(TAR.mc)],['Seg. a sáb., 22h à meia-noite','1,1x'],['Domingo e feriado, após as 6h','1,1x'],['Todos os dias, meia-noite às 6h','1,2x']])}
 $('save').onclick=()=>{const nome=$('c-nome').value.trim();if(!nome){toast('Digite o nome do motorista.');$('c-nome').focus();return}
   cfg={nome};toast(store('top.cfg',cfg)?'Salvo.':'Este navegador não deixou salvar. Abra no Chrome, fora da aba anônima.');
@@ -251,14 +255,14 @@ function rows(t){const r=[['Motorista',t.mot],['Início',day(t.ini)+' às '+hr(t
 function paint(){$('dfare').textContent=brl(total(cur));put($('drows'),rows(cur))}
 function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dextra').value=inp(t.extra);$('dcli').value=t.cli||'';
   $('dgap').hidden=!t.gaps;$('dgap').textContent='O GPS falhou '+t.gaps+(t.gaps===1?' vez':' vezes')+' (linha pontilhada). A distância pode estar menor que a real. Confira antes de cobrar.';
-  $('dconf').textContent=t.kmp?'Conferência do teste: pelo cálculo antigo daria '+dec(t.kmp)+' km.':'';
+  $('dconf').textContent=diag(t);
   paint();if(!map2){map2=mk('map2');route2=L.layerGroup().addTo(map2)}map2.invalidateSize();draw(route2,t.pts);
   if(t.pts.length){const e=t.pts.map(p=>p.slice(0,2));L.circleMarker(e[0],{radius:7,color:'#0a0a0a',fillColor:'#fff',fillOpacity:1}).addTo(route2);L.circleMarker(e[e.length-1],{radius:7,color:'#fff',fillColor:'#c8382c',fillOpacity:1}).addTo(route2);map2.fitBounds(e,{padding:[24,24],maxZoom:17,animate:false})}}
 $('dextra').oninput=()=>{cur.extra=num($('dextra').value);saveH();paint()};
 $('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
 $('back').onclick=()=>show('hist');
 $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
-$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.mult!==dinamica(t.ini)?'\nDinâmica mudada pelo motorista (pelo horário seria '+mx(dinamica(t.ini))+')':'')+(t.kmp?'\nConferência (km por posição): '+dec(t.kmp)+' km':'')+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');const u='https://wa.me/'+TOP+'?text='+encodeURIComponent(x);if(N)N.abrir(u);else window.open(u,'_blank','noopener')};
+$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.mult!==dinamica(t.ini)?'\nDinâmica mudada pelo motorista (pelo horário seria '+mx(dinamica(t.ini))+')':'')+(t.nf?'\n'+diag(t):'')+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');const u='https://wa.me/'+TOP+'?text='+encodeURIComponent(x);if(N)N.abrir(u);else window.open(u,'_blank','noopener')};
 
 /* ---------- finanças ---------- */
 const TIPO={ganho:'Outro ganho',comb:'Abastecimento',manut:'Manutenção',outros:'Outra despesa',odo:'Odômetro'};let per=1,ftipo=null;
@@ -292,6 +296,7 @@ $('rec').onclick=()=>{const cv=receipt(cur);if(N){N.compartilhar(cv.toDataURL('i
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='recibo-top.png';a.click();toast('Recibo salvo nos downloads.')},'image/png')};
 
 /* ---------- início ---------- */
+if(T&&T.a&&T.D===undefined)Object.assign(T,{at:T.fix,a:T.p||T.a,b:T.p||T.a,p:T.p||T.a,D:0,bad:false,mp:0,md:0,nf:1,nv:0,mq:0});
 fill();if(T){draw(route,T.pts);wake();toast('Corrida em andamento recuperada.')}
 show('run');
 </script>
