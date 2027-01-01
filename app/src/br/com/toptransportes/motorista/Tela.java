@@ -44,7 +44,7 @@ public class Tela extends Activity {
   }
   @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { if (geo != null) { geo.invoke(geoO, temGps(), false); geo = null; } }
   private void servico() { startForegroundService(new Intent(this, Corrida.class)); }
-  @Override protected void onResume() { super.onResume(); visivel = true; w.onResume(); if (!Corrida.rodando && temGps() && Conta.recuperar(this) != null) servico(); }
+  @Override protected void onResume() { super.onResume(); visivel = true; w.onResume(); Envio.flush(this); if (!Corrida.rodando && temGps() && Conta.recuperar(this) != null) servico(); }
   @Override protected void onPause() { visivel = false; w.onPause(); super.onPause(); }
   @Override protected void onDestroy() { w.destroy(); super.onDestroy(); }
   @Override public void onBackPressed() { moveTaskToBack(true); }
@@ -63,6 +63,11 @@ public class Tela extends Activity {
     /** Para de contar e devolve tudo; o arquivo só some em limpar(), depois que a página salvou. */
     @JavascriptInterface public String finalizar() { Conta c = Conta.atual; stopService(new Intent(Tela.this, Corrida.class)); if (c == null) return "{}"; c.trecho(0, true); return c.json(true); }
     @JavascriptInterface public void limpar() { Conta.apagar(Tela.this); }
+    @JavascriptInterface public String envio() { return Envio.url(Tela.this); }
+    @JavascriptInterface public void setEnvio(String u) { Envio.setUrl(Tela.this, u == null ? "" : u.trim()); }
+    @JavascriptInterface public void enviarCorrida(String json) { try { Envio.add(Tela.this, new JSONObject(json)); } catch (JSONException e) { } }
+    @JavascriptInterface public void enviarRecibo(String email, String json, String png) { try { JSONObject o = new JSONObject(json); o.put("tipo", "recibo"); o.put("email", email); o.put("png", png); Envio.add(Tela.this, o); } catch (JSONException e) { } }
+    @JavascriptInterface public int statusFila() { return Envio.pendentes(Tela.this); }
     @JavascriptInterface public boolean temJanela() { return Settings.canDrawOverlays(Tela.this); }
     @JavascriptInterface public void pedirJanela() { runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())))); }
     @JavascriptInterface public void pedirBateria() { runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } }); }

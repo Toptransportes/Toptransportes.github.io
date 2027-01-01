@@ -41,7 +41,7 @@ public class Corrida extends Service implements LocationListener {
     Conta c = Conta.atual; if (c == null || !rodando) return;
     janela(c);
     if (seg % 5 == 0) { c.salvar(Corrida.this); getSystemService(NotificationManager.class).notify(1, aviso(c)); }
-    seg++; h.postDelayed(this, 1000);
+    if (seg % 30 == 0) Envio.flush(Corrida.this); seg++; h.postDelayed(this, 1000);
   } };
   private static String tempo(Conta c) { long s = (System.currentTimeMillis() - c.ini) / 1000; return s >= 3600 ? String.format(BR, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format(BR, "%02d:%02d", s / 60, s % 60); }
   private static String info(Conta c) { return String.format(BR, "%.2f km  %s", c.m / 1000, tempo(c)); }

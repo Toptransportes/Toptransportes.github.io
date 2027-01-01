@@ -118,6 +118,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
 <section id="s-det" class="scroll" hidden>
   <div id="map2" aria-label="Mapa da corrida"></div>
   <div class="fare" id="dfare"></div>
+  <p class="m" id="denvio"></p>
   <div class="note" id="dgap" hidden></div>
   <p class="m" id="dconf"></p>
   <div id="drows"></div>
@@ -125,8 +126,8 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
   <p class="m" style="margin-top:-4px">Deixe como está para usar o valor do app. Pode arredondar.</p>
   <label>Pedágio ou extra (R$)<input type="text" inputmode="decimal" id="dextra"></label>
   <label>Nome do cliente (opcional)<input type="text" id="dcli" maxlength="40"></label>
-  <button id="rec">Enviar recibo ao cliente</button>
-  <button id="top" class="sec">Mandar resumo para a Top</button>
+  <label>E-mail do cliente (para o recibo)<input type="email" id="dmail" autocomplete="email"></label>
+  <button id="rec">Enviar recibo por e-mail</button>
   <button id="back" class="sec">Voltar</button>
   <button id="del" class="del">Apagar esta corrida</button>
 </section>
@@ -139,6 +140,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
   <p class="m">A dinâmica já vem marcada pela hora em que a corrida começa e vale para a corrida inteira. O motorista pode ligar, desligar ou trocar na tela da corrida. A corrida mínima não aumenta com a dinâmica.</p>
   <div class="note" id="aviso">Deixe esta tela aberta durante a corrida para o trajeto aparecer no mapa.</div>
   <div class="note">Privacidade: o trajeto é gravado só entre Iniciar e Finalizar e fica neste celular. Avise o cliente. O mapa e os endereços vêm do OpenStreetMap, que recebe a região vista na tela e os pontos de início e fim da corrida.</div>
+  <div id="adm" hidden><h1 style="font-size:19px">Envio para a Top</h1><label>Link de envio<input type="text" id="c-url" inputmode="url"></label><button id="savurl" class="sec" style="margin-top:10px">Salvar link</button><p class="m">Configurado pela Top. Com o link, as corridas vão para a planilha e o recibo sai do e-mail da Top.</p></div>
 </section>
 </main>
 <nav id="nav"><button data-s="run">Corrida</button><button data-s="est">Estimar</button><button data-s="hist">Corridas</button><button data-s="fin">Finanças</button><button data-s="cfg">Tarifa</button></nav>
@@ -238,7 +240,7 @@ $('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=m
 $('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now();
   if(N){const o=JSON.parse(N.finalizar());Object.assign(T,{m:o.m,mp:o.mp,md:o.md,nf:o.nf,nv:o.nv,mq:o.mq,gaps:o.gaps,pts:o.pts})}else if(T.a){trecho(T,0,true);T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)])}
   const r={id:T.ini,ini:T.ini,fim:now,mot:cfg.nome,km:T.m/1000,kmp:(T.mp||0)/1000,kmd:(T.md||0)/1000,nf:T.nf||0,nv:T.nv||0,mq:T.mq||0,ver:VER,mult:T.mult,tar:TAR,valor:fare(TAR,T.m/1000,now-T.ini,T.mult),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
-  H.unshift(r);saveH();if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r)};
+  H.unshift(r);saveH();topSend(r);if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r)};
 
 /* ---------- valor fixo ---------- */
 let runmode='taxi';
@@ -250,12 +252,16 @@ function setmode(r){if(T)r='taxi';runmode=r;const fx=r==='fixo';
 document.querySelectorAll('#runmode button').forEach(b=>b.onclick=()=>setmode(b.dataset.r));
 $('fxreg').onclick=()=>{if(!ready()){show('cfg');return}const v=num($('fxval').value);if(!v){toast('Digite o valor da corrida.');$('fxval').focus();return}
   const now=Date.now(),r={id:now,ini:now,fim:now,mot:cfg.nome,fixo:true,km:0,kmp:0,kmd:0,nf:0,nv:0,mq:0,ver:VER,mult:1,tar:TAR,valor:v,cobrado:v,gaps:0,pts:[],extra:0,cli:$('fxcli').value.trim()};
-  H.unshift(r);saveH();$('fxval').value=$('fxcli').value='';toast('Corrida registrada.');detail(r)};
+  H.unshift(r);saveH();topSend(r);$('fxval').value=$('fxcli').value='';toast('Corrida registrada.');detail(r)};
 
 /* ---------- endereços (origem e destino) ---------- */
 async function geocode(lat,lng){try{const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat='+lat+'&lon='+lng,{headers:{'Accept-Language':'pt-BR'}});if(!res.ok)return'';const a=(await res.json()).address||{},rua=a.road||a.pedestrian||a.footway||a.neighbourhood||'',n=a.house_number?', '+a.house_number:'',bairro=a.suburb||a.city_district||a.neighbourhood||'';return((rua+n)+(rua&&bairro?' - '+bairro:bairro)).trim().slice(0,60)}catch(e){return''}}
 async function enderecos(t){if(t.geo||!t.pts||!t.pts.length)return;t.geo=1;const a=t.pts[0],b=t.pts[t.pts.length-1];
   t.ender0=await geocode(a[0],a[1]);await new Promise(r=>setTimeout(r,1200));t.ender1=await geocode(b[0],b[1]);saveH();if(cur===t&&!$('s-det').hidden)paint()}
+
+/* ---------- envio para a Top ---------- */
+function payload(t){return{tipo:'corrida',id:t.id,ts:t.ini,motorista:t.mot,valor:total(t),km:t.km||0,dinamica:t.mult,origem:t.ender0||'',destino:t.ender1||'',fixo:!!t.fixo}}
+function topSend(t){if(N&&N.enviarCorrida)N.enviarCorrida(JSON.stringify(payload(t)))}
 
 /* ---------- telas ---------- */
 function show(s){if(s!=='cfg'&&!ready()){s='cfg'}
@@ -265,11 +271,12 @@ function show(s){if(s!=='cfg'&&!ready()){s='cfg'}
   if(s==='run'){gps();setTimeout(()=>map.invalidateSize(),0);tick()}
   if(s==='hist')list();if(s==='fin')fin();if(s==='est')est();if(s==='cfg')fill()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.s));
-function fill(){$('c-nome').value=cfg?cfg.nome:'';$('bolha').hidden=!N;if(N)$('aviso').textContent='A contagem continua com a tela apagada ou outro app aberto.';
+function fill(){$('c-nome').value=cfg?cfg.nome:'';$('bolha').hidden=!N;$('adm').hidden=!N;if(N){$('aviso').textContent='A contagem continua com a tela apagada ou outro app aberto.';if(N.envio)$('c-url').value=N.envio()}
   put($('tab'),[['Base',brl(TAR.base)],['Por km',brl(TAR.km)],['Por minuto',brl(TAR.min)],['Corrida mínima',brl(TAR.mc)],['Seg. a sáb., 22h à meia-noite','1,1x'],['Domingo e feriado, após as 6h','1,1x'],['Todos os dias, meia-noite às 6h','1,2x']])}
 $('save').onclick=()=>{const nome=$('c-nome').value.trim();if(!nome){toast('Digite o nome do motorista.');$('c-nome').focus();return}
   cfg={nome};toast(store('top.cfg',cfg)?'Salvo.':'Este navegador não deixou salvar. Abra no Chrome, fora da aba anônima.');
   if(N&&!N.temJanela()){show('cfg');toast('Salvo. Agora libere a janelinha.')}else show('run')};
+$('savurl').onclick=()=>{const u=$('c-url').value.trim();if(N&&N.setEnvio){N.setEnvio(u);toast(u?'Link salvo.':'Link apagado.')}else toast('Disponível só no app.')};
 if(N){$('b-over').onclick=()=>N.pedirJanela();$('b-bat').onclick=()=>N.pedirBateria()}
 function put(el,R){el.replaceChildren(...R.map(([a,b])=>{const d=document.createElement('div');d.className='row';const s=document.createElement('span'),v=document.createElement('b');s.textContent=a;v.textContent=b;d.append(s,v);return d}))}
 function est(){const k=num($('ekm').value),m=num($('emin').value),x=dinamica(Date.now());$('edin').textContent='Dinâmica de agora: '+mx(x);$('efare').textContent=brl(k||m?fare(TAR,k,m*60000,x):0)}
@@ -285,7 +292,7 @@ function rows(t){const r=[['Motorista',t.mot]];
   if(t.extra){r.push(['Corrida',brl(t.valor)]);r.push(['Pedágio ou extra',brl(t.extra)])}
   return r}
 function paint(){$('dfare').textContent=brl(total(cur));put($('drows'),rows(cur))}
-function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dextra').value=inp(t.extra);$('dcli').value=t.cli||'';$('dcobr').value=inp(total(t));enderecos(t);
+function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dextra').value=inp(t.extra);$('dcli').value=t.cli||'';$('dcobr').value=inp(total(t));$('dmail').value='';$('denvio').textContent=N?'Enviada à Top (ou assim que tiver internet).':'';enderecos(t);
   $('dextra').parentElement.hidden=!!t.fixo;
   $('dgap').hidden=!t.gaps;$('dgap').textContent='O GPS falhou '+t.gaps+(t.gaps===1?' vez':' vezes')+' (linha pontilhada). A distância pode estar menor que a real. Confira antes de cobrar.';
   $('dconf').textContent=diag(t);
@@ -296,7 +303,6 @@ $('dcobr').oninput=()=>{const x=$('dcobr').value.trim();cur.cobrado=x?num(x):nul
 $('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
 $('back').onclick=()=>show('hist');
 $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
-$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.mult!==dinamica(t.ini)?'\nDinâmica mudada pelo motorista (pelo horário seria '+mx(dinamica(t.ini))+')':'')+(t.nf?'\n'+diag(t):'')+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');const u='https://wa.me/'+TOP+'?text='+encodeURIComponent(x);if(N)N.abrir(u);else window.open(u,'_blank','noopener')};
 
 /* ---------- finanças ---------- */
 const TIPO={ganho:'Outro ganho',comb:'Abastecimento',manut:'Manutenção',outros:'Outra despesa',odo:'Odômetro'};let per=1,ftipo=null;
@@ -328,9 +334,10 @@ function receipt(t){const c=document.createElement('canvas'),R=rows(t);if(t.cli)
   y+=50;for(const[a,b]of R){g.textAlign='left';g.fillStyle='#b5ae9f';f(400,36);g.fillText(a,60,y);g.textAlign='right';g.fillStyle='#f5f2ec';f(700,36);g.fillText(b,1020,y,660);y+=74}
   g.textAlign='center';g.fillStyle='#b5ae9f';f(400,30);g.fillText('Top Transportes Executivo · (54) 99957-1460',540,y+20);
   g.fillStyle='#f5f2ec';f(500,30);g.fillText('Este documento é um recibo, não é nota fiscal.',540,y+64);return c}
-$('rec').onclick=()=>{const cv=receipt(cur);if(N){N.compartilhar(cv.toDataURL('image/png').split(',')[1]);return}cv.toBlob(async b=>{const f=new File([b],'recibo-top.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='recibo-top.png';a.click();toast('Recibo salvo nos downloads.')},'image/png')};
+$('rec').onclick=()=>{const email=$('dmail').value.trim();
+  if(N){if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Digite o e-mail do cliente.');$('dmail').focus();return}
+    const png=receipt(cur).toDataURL('image/png').split(',')[1];N.enviarRecibo(email,JSON.stringify(payload(cur)),png);cur.recibo=email;saveH();toast('Recibo na fila. Sai do e-mail da Top.');return}
+  const cv=receipt(cur);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='recibo-top.png';a.click();toast('Recibo salvo nos downloads.')},'image/png')};
 
 /* ---------- início ---------- */
 if(T&&T.a&&T.D===undefined)Object.assign(T,{at:T.fix,a:T.p||T.a,b:T.p||T.a,p:T.p||T.a,D:0,bad:false,mp:0,md:0,nf:1,nv:0,mq:0});

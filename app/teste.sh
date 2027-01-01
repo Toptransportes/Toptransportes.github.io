@@ -25,4 +25,25 @@ adb shell input keyevent 223; geo 15 60; geo 0 30; geo 10 30; adb shell dumpsys 
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; geo 0 4; med PARADO
 adb shell input swipe 150 610 600 1300 500; sleep 1; adb exec-out screencap -p > $S/3b-arrastada.png; adb shell input tap 600 1300; geo 0 3; adb shell dumpsys activity activities | grep -m1 topResumedActivity
 adb shell am start -W -n $P/.Tela >/dev/null; sleep 2; js "window.confirm=()=>true;\$('end').click();\$('dconf').textContent"; sleep 2; adb exec-out screencap -p > $S/5-fim.png
+# ---- envio para a planilha (servidor de teste em 10.0.2.2:8799) ----
+cat > /tmp/srv.py <<'X'
+import http.server
+class H(http.server.BaseHTTPRequestHandler):
+  def do_POST(self):
+    n=int(self.headers.get('Content-Length',0)); b=self.rfile.read(n)
+    open('/tmp/posts.txt','ab').write(b+b'\n')
+    self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+  def log_message(self,*a): pass
+http.server.HTTPServer(('0.0.0.0',8799),H).serve_forever()
+X
+: > /tmp/posts.txt; python3 /tmp/srv.py & SRV=$!; sleep 1
+adb shell am start -W -n $P/.Tela >/dev/null; sleep 3; fwd
+js "N.setEnvio('http://10.0.2.2:8799/'); N.envio()"
+js "window.confirm=()=>true; show('run'); setmode('fixo'); \$('fxval').value='30'; \$('fxreg').click(); 'corrida fixa'"
+sleep 4
+js "\$('dmail').value='cliente@teste.com'; \$('rec').click(); 'recibo'"
+sleep 5
+echo '--- PENDENTES ---'; js "N.statusFila()"
+echo '--- POSTS (campos) ---'; python3 -c "import json;[print(json.loads(l).get('tipo'),json.loads(l).get('motorista'),json.loads(l).get('valor'),('token_ok' if json.loads(l).get('token') else 'sem_token'),('png:'+str(len(json.loads(l).get('png','')))) if json.loads(l).get('tipo')=='recibo' else '') for l in open('/tmp/posts.txt') if l.strip()]" 2>&1 | head
+cp /tmp/posts.txt $S/posts.txt 2>/dev/null; kill $SRV 2>/dev/null
 adb logcat -d | grep -E "FATAL|TopMotorista|E AndroidRuntime" | head; true
