@@ -11,8 +11,8 @@ js "window.confirm=()=>true;\$('c-nome').value='Teste';\$('save').click();'ok'";
 geo 15; echo APP_ABERTO; js "N.estado()"; js "document.querySelector('.din [data-m=\"1.2\"]').click();N.estado()"; adb exec-out screencap -p > $S/2-corrida.png
 adb shell monkey -p com.google.android.apps.maps -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; geo 15; adb exec-out screencap -p > $S/3-janelinha.png
 adb shell dumpsys window windows | grep -E "Window #.*toptransportes" | head
-adb shell input swipe 150 460 600 1100 500; geo 2; adb exec-out screencap -p > $S/3b-arrastada.png
-adb shell input tap 600 1100; geo 2; echo TOQUE_ABRE; adb shell dumpsys activity activities | grep -m1 topResumedActivity
+adb shell input swipe 150 610 600 1300 500; geo 2; adb exec-out screencap -p > $S/3b-arrastada.png
+adb shell input tap 600 1300; geo 2; echo TOQUE_ABRE; adb shell dumpsys activity activities | grep -m1 topResumedActivity
 adb shell input keyevent 3; geo 2; adb exec-out screencap -p > $S/3c-inicio.png
 adb shell input keyevent 223; geo 30; adb shell dumpsys power | grep -m1 mWakefulness=; adb shell input keyevent 224; adb shell wm dismiss-keyguard; geo 2
 adb shell am start -W -n $P/.Tela; sleep 2; echo DEPOIS_TELA_APAGADA; js "N.estado()"; echo "esperado_m ~ $(( (i-i0)*20 ))"
