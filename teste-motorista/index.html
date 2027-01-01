@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<title>Top Motorista (teste)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--card:#181714;--line:#37332a;--txt:#f5f2ec;--mut:#b5ae9f;--gold:#e8c97a;--red:#c8382c}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font:400 17px/1.45 'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+header img{height:34px;border-radius:4px}
+header b{font-weight:700}
+header span{margin-left:auto;color:var(--mut);font-size:14px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+section{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{overflow:auto;padding:12px 16px 28px;gap:14px}
+.scroll>*{flex-shrink:0}
+h1{font-size:23px;line-height:1.2;font-weight:700}
+p.m,.m{color:var(--mut);font-size:15px}
+#map,#map2{flex:1;min-height:0;background:#ddd;z-index:0}
+#map2{flex:none;height:250px;border-radius:12px}
+#mapbox{flex:1;min-height:0;position:relative;display:flex}
+#center{position:absolute;right:12px;bottom:28px;z-index:2;width:auto;min-height:44px;padding:0 16px;background:var(--bg);color:var(--txt);font-size:15px}
+.panel{padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.fare{font-size:clamp(50px,17vw,76px);line-height:1;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:center}
+.stats{display:flex;justify-content:space-between;text-align:center}
+.stats div{flex:1}
+.stats b{display:block;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats small{color:var(--mut);font-size:14px}
+.gps{text-align:center;font-size:15px;color:var(--mut)}
+.gps.bad{color:#ffb19f}
+button{font:700 18px 'DM Sans',system-ui,sans-serif;width:100%;min-height:56px;border:0;border-radius:12px;background:var(--gold);color:#0a0a0a;cursor:pointer;padding:0 14px}
+button:disabled{background:#3a372f;color:#b5ae9f}
+button.sec{background:transparent;color:var(--txt);border:1px solid #6b6454}
+button.stop{background:var(--red);color:#fff}
+button.del{background:transparent;color:#ffb19f;min-height:48px;font-weight:500}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:flex;flex-direction:column;gap:5px;font-size:15px;color:var(--mut)}
+input[type=text]{font:500 19px 'DM Sans',system-ui,sans-serif;color:var(--txt);background:var(--card);border:1px solid #6b6454;border-radius:10px;min-height:52px;padding:0 14px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+label.chk{flex-direction:row;align-items:center;gap:12px;min-height:44px;color:var(--txt);font-size:16px}
+.chk input{width:24px;height:24px;accent-color:var(--gold)}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mut);border-radius:0;font-size:15px;font-weight:500;min-height:58px}
+nav button[aria-current=page]{color:var(--gold);font-weight:700}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px}
+.row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.trip{display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--card);color:var(--txt);font-weight:500;font-size:16px;padding:12px 14px;width:100%}
+.trip small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.trip b{color:var(--gold);font-size:19px;white-space:nowrap}
+.car{width:22px;height:22px;border-radius:50%;background:#0a0a0a;border:4px solid #e8c97a;box-shadow:0 0 0 2px #0a0a0a}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;z-index:9;background:#f5f2ec;color:#0a0a0a;border-radius:10px;padding:13px 16px;font-size:16px;text-align:center}
+</style>
+</head>
+<body>
+<header><img src="../logo.jpg" alt="Top Transportes"><b>Top Motorista</b><span id="who"></span></header>
+<main>
+<section id="s-run">
+  <div id="mapbox"><div id="map" aria-label="Mapa com o trajeto"></div><button id="center" hidden>Centralizar</button></div>
+  <div class="panel">
+    <div class="fare" id="fare">R$ 0,00</div>
+    <div class="stats"><div><b id="km">0,00</b><small>km</small></div><div><b id="tm">00:00</b><small>tempo</small></div><div><b id="st">00:00</b><small>parado</small></div></div>
+    <div class="gps" id="gps" role="status">Procurando GPS…</div>
+    <label class="chk" id="nbox"><input type="checkbox" id="night"><span id="nlab"></span></label>
+    <button id="go" disabled>Iniciar corrida</button>
+    <button id="end" class="stop" hidden>Finalizar corrida</button>
+  </div>
+</section>
+<section id="s-est" class="scroll" hidden>
+  <h1>Estimar valor</h1>
+  <p class="m">Veja a distância no Waze ou no Google Maps e digite aqui.</p>
+  <div class="two"><label>Distância em km<input type="text" inputmode="decimal" id="ekm"></label><label>Minutos parado (se houver)<input type="text" inputmode="decimal" id="emin"></label></div>
+  <label class="chk" id="enbox"><input type="checkbox" id="en"><span id="enlab"></span></label>
+  <div class="fare" id="efare">R$ 0,00</div>
+  <p class="m" style="text-align:center">O valor final depende do trajeto e do trânsito.</p>
+</section>
+<section id="s-hist" class="scroll" hidden>
+  <h1>Corridas</h1><p class="m" id="hsum"></p><div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+  <p class="m">As corridas ficam só neste celular e são apagadas depois de 30 dias.</p>
+</section>
+<section id="s-det" class="scroll" hidden>
+  <div id="map2" aria-label="Mapa da corrida"></div>
+  <div class="fare" id="dfare"></div>
+  <div class="note" id="dgap" hidden></div>
+  <div id="drows"></div>
+  <label>Pedágio ou extra (R$)<input type="text" inputmode="decimal" id="dextra"></label>
+  <label>Nome do cliente (opcional)<input type="text" id="dcli" maxlength="40"></label>
+  <button id="rec">Enviar recibo ao cliente</button>
+  <button id="top" class="sec">Mandar resumo para a Top</button>
+  <button id="back" class="sec">Voltar</button>
+  <button id="del" class="del">Apagar esta corrida</button>
+</section>
+<section id="s-cfg" class="scroll" hidden>
+  <h1>Motorista e tarifa</h1>
+  <p class="note" id="first">Preencha uma vez para começar. O taxímetro só funciona com a tarifa da Top cadastrada.</p>
+  <label>Nome do motorista<input type="text" id="c-nome" maxlength="40" autocomplete="name"></label>
+  <div class="two">
+    <label>Bandeirada (R$)<input type="text" inputmode="decimal" id="c-base"></label>
+    <label>Preço por km (R$)<input type="text" inputmode="decimal" id="c-km"></label>
+    <label>Minuto parado (R$)<input type="text" inputmode="decimal" id="c-min"></label>
+    <label>Corrida mínima (R$)<input type="text" inputmode="decimal" id="c-mc"></label>
+  </div>
+  <label>Acréscimo noite ou feriado (%)<input type="text" inputmode="decimal" id="c-ac"></label>
+  <button id="save">Salvar</button>
+  <button id="link" class="sec">Copiar link com esta tarifa</button>
+  <p class="m">O link abre o app no celular do motorista com a tarifa já preenchida.</p>
+  <div class="note">Versão de teste: deixe esta tela aberta durante a corrida. Se abrir o Waze por cima ou apagar a tela, o trajeto pode falhar. Confira o valor com o Blumeter ou o rebU antes de cobrar.</div>
+  <div class="note">Privacidade: o trajeto é gravado só entre Iniciar e Finalizar e fica neste celular. Avise o cliente. As imagens do mapa vêm do OpenStreetMap, que recebe a região vista na tela.</div>
+</section>
+</main>
+<nav id="nav"><button data-s="run">Corrida</button><button data-s="est">Estimar</button><button data-s="hist">Corridas</button><button data-s="cfg">Tarifa</button></nav>
+<div id="toast" role="status" hidden></div>
+<script src="leaflet.js"></script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),TOP='5554999571460';
+const num=s=>{s=String(s).trim().replace(/[^\d.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
+const brl=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dec=(n,d=2)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inp=n=>n?String(n).replace('.',','):'';
+const clock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),p=x=>String(x).padStart(2,'0');return(h?h+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60)};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let toastT;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)}
+
+/* ---------- cálculo ---------- */
+const MAX_ACC=40,MIN_STEP=10,SLOW=2,GAP=15000;
+function fare(t,km,stopMs,night){let v=t.base+km*t.km+stopMs/60000*t.min;if(night)v*=1+t.ac/100;return Math.round(Math.max(v,t.mc)*100)/100}
+function dist(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2),y=Math.sin((b[1]-a[1])*r/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y))}
+// Cada trecho conta como km (andando) OU como tempo parado, nunca os dois.
+function addFix(T,lat,lng,acc,now){
+  if(acc>MAX_ACC)return;
+  const p=[lat,lng],quiet=now-T.fix;
+  if(!T.a){T.a=p;T.at=now;T.fix=now;T.pts.push([lat,lng]);return}
+  const d=dist(T.a,p),dt=(now-T.at)/1000;
+  if(quiet>GAP){ // GPS ficou mudo: soma linha reta e marca falha
+    T.stop+=stopped(T,T.fix);
+    if(d>50&&d/(quiet/1000)<60){T.m+=d;T.gaps++;T.pts.push([+lat.toFixed(5),+lng.toFixed(5),1])}
+    T.a=p;T.at=now;T.fix=now;return}
+  if(d<Math.max(MIN_STEP,acc*.6)){T.fix=now;return}
+  if(d/Math.max(dt,.5)>60)return; // salto impossível
+  if(d/dt<SLOW)T.stop+=dt*1000;else T.m+=d;
+  T.a=p;T.at=now;T.fix=now;
+  if(dist(T.pts[T.pts.length-1],p)>=20)T.pts.push([+lat.toFixed(5),+lng.toFixed(5)]);
+}
+function stopped(T,now){if(!T.a)return 0;const end=Math.min(now,T.fix+GAP),o=end-T.at;return o>10000?o:0}
+
+/* ---------- estado ---------- */
+let cfg=load('top.cfg',null),T=load('top.ativa',null),H=load('top.hist',[]),cur=null,last=null,watch=null,lock=null,follow=true,saved=0;
+const before=H.length;H=H.filter(t=>t.ini>Date.now()-30*864e5);if(H.length!==before)store('top.hist',H);
+const saveH=()=>{while(!store('top.hist',H)&&H.length){const o=[...H].reverse().find(t=>t.pts.length);if(!o)break;o.pts=[]}};
+const ready=()=>cfg&&cfg.nome&&cfg.km>0;
+const total=t=>Math.round((t.valor+(t.extra||0))*100)/100;
+
+/* ---------- mapa ---------- */
+function mk(id){const m=L.map(id,{zoomControl:false}).setView([-29.1667,-51.5165],14);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);return m}
+function draw(g,pts){g.clearLayers();let seg=[];const line=(p,o)=>{L.polyline(p,{color:'#0a0a0a',weight:9,...o}).addTo(g);L.polyline(p,{color:'#e8a800',weight:5,...o}).addTo(g)};
+  pts.forEach((p,i)=>{if(p[2]&&i){if(seg.length>1)line(seg);line([pts[i-1].slice(0,2),p.slice(0,2)],{dashArray:'3 11'});seg=[]}seg.push(p.slice(0,2))});if(seg.length>1)line(seg)}
+const map=mk('map'),route=L.layerGroup().addTo(map);let car=null,map2,route2;
+map.on('dragstart',()=>{follow=false;$('center').hidden=false});
+$('center').onclick=()=>{follow=true;$('center').hidden=true;if(last)map.setView(last,16)};
+
+/* ---------- GPS ---------- */
+function onPos(p){const c=p.coords,now=Date.now();last=[c.latitude,c.longitude];last.acc=c.accuracy;last.t=now;
+  if(!car)car=L.marker(last,{icon:L.divIcon({className:'',html:'<div class="car"></div>',iconSize:[22,22]})}).addTo(map),map.setView(last,16);else car.setLatLng(last);
+  if(follow)map.panTo(last,{animate:false});
+  if(T){const n=T.pts.length;addFix(T,c.latitude,c.longitude,c.accuracy,now);if(T.pts.length!==n)draw(route,T.pts);if(now-saved>3000){store('top.ativa',T);saved=now}}
+  err='';tick()}
+let err='';
+function onErr(e){err=e.code===1?'Localização bloqueada. Libere a localização para este site nas permissões do navegador.':'Sem sinal de GPS. Ligue a localização do celular.';tick()}
+function gps(){if(watch!==null)return;if(!navigator.geolocation){onErr({code:2});return}watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+async function wake(){if(T&&!document.hidden&&'wakeLock'in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(T)store('top.ativa',T)}else{wake();if(watch!==null&&ready()){navigator.geolocation.clearWatch(watch);watch=null;gps()}}});
+
+function tick(){const now=Date.now(),fresh=last&&now-last.t<GAP,ok=fresh&&last.acc<=MAX_ACC;
+  if(T){const s=T.stop+stopped(T,now);$('fare').textContent=brl(fare(T.tar,T.m/1000,s,T.night));$('km').textContent=dec(T.m/1000);$('tm').textContent=clock(now-T.ini);$('st').textContent=clock(s)}
+  else{$('fare').textContent=brl(0);$('km').textContent='0,00';$('tm').textContent=$('st').textContent='00:00'}
+  $('gps').textContent=err||(ok?(T?'Gravando o trajeto. Deixe esta tela aberta.':'GPS pronto'):fresh?'Sinal de GPS fraco. Vá para um lugar aberto.':'Procurando GPS…');
+  $('gps').className='gps'+(ok&&!err?'':' bad');
+  $('go').disabled=!ok;$('go').hidden=!!T;$('end').hidden=!T;$('nbox').hidden=!!T||!cfg||!cfg.ac}
+setInterval(tick,1000);
+
+$('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now();T={id:now,ini:now,tar:{...cfg},night:$('night').checked&&cfg.ac>0,m:0,stop:0,gaps:0,pts:[],a:null,at:0,fix:0};
+  addFix(T,last[0],last[1],last.acc,now);route.clearLayers();store('top.ativa',T);follow=true;$('center').hidden=true;wake();tick()};
+$('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now(),s=T.stop+stopped(T,now);
+  if(last&&T.pts.length)T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)]);
+  const r={id:T.id,ini:T.ini,fim:now,mot:T.tar.nome,km:T.m/1000,stop:s,night:T.night,tar:T.tar,valor:fare(T.tar,T.m/1000,s,T.night),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
+  H.unshift(r);saveH();T=null;localStorage.removeItem('top.ativa');if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();$('night').checked=false;tick();detail(r)};
+
+/* ---------- telas ---------- */
+function show(s){if(s!=='cfg'&&!ready()){s='cfg'}
+  for(const x of['run','est','hist','det','cfg'])$('s-'+x).hidden=x!==s;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.s===(s==='det'?'hist':s)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('who').textContent=cfg?cfg.nome||'':'';
+  if(s==='run'){gps();setTimeout(()=>map.invalidateSize(),0);tick()}
+  if(s==='hist')list();if(s==='est')est();if(s==='cfg')fill()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.s));
+function fill(){const c=cfg||{};$('first').hidden=!!ready();$('c-nome').value=c.nome||'';for(const k of['base','km','min','mc','ac'])$('c-'+k).value=inp(c[k]);
+  const l='Noite ou feriado (+'+inp(c.ac)+'%)';$('nlab').textContent=$('enlab').textContent=l}
+function read(){const c={nome:$('c-nome').value.trim()};for(const k of['base','km','min','mc','ac'])c[k]=num($('c-'+k).value);return c}
+$('save').onclick=()=>{const c=read();if(!c.nome){toast('Digite o nome do motorista.');$('c-nome').focus();return}if(!c.km){toast('Digite o preço por km.');$('c-km').focus();return}
+  cfg=c;if(!store('top.cfg',cfg))toast('Este navegador não deixou salvar. Abra no Chrome, fora da aba anônima.');else toast(T?'Salvo. Vale a partir da próxima corrida.':'Tarifa salva.');fill();show('run')};
+$('link').onclick=async()=>{const c=read();if(!c.km){toast('Digite o preço por km antes de copiar.');return}
+  const u=location.origin+location.pathname+'#t='+['base','km','min','mc','ac'].map(k=>c[k]).join('_');
+  try{await navigator.clipboard.writeText(u);toast('Link copiado. Cole no WhatsApp do motorista.')}catch(e){prompt('Copie o link:',u)}};
+function est(){fill();$('enbox').hidden=!cfg.ac;const k=num($('ekm').value),m=num($('emin').value);$('efare').textContent=brl(k||m?fare(cfg,k,m*60000,$('en').checked&&cfg.ac>0):0)}
+for(const i of['ekm','emin','en'])$(i).oninput=est;
+const day=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),hr=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function list(){const d=new Date().toDateString(),h=H.filter(t=>new Date(t.ini).toDateString()===d);
+  $('hsum').textContent=H.length?'Hoje: '+h.length+(h.length===1?' corrida, ':' corridas, ')+brl(h.reduce((s,t)=>s+total(t),0)):'Nenhuma corrida ainda. Toque em Corrida para começar.';
+  $('list').replaceChildren(...H.map(t=>{const b=document.createElement('button');b.className='trip';const l=document.createElement('span'),s=document.createElement('small'),v=document.createElement('b');l.textContent=day(t.ini)+' às '+hr(t.ini);s.textContent=dec(t.km)+' km'+(t.cli?', '+t.cli:'');l.append(s);v.textContent=brl(total(t));b.append(l,v);b.onclick=()=>detail(t);return b}))}
+function rows(t){const r=[['Motorista',t.mot],['Início',day(t.ini)+' às '+hr(t.ini)],['Fim',hr(t.fim)],['Distância',dec(t.km)+' km'],['Duração',clock(t.fim-t.ini)],['Tempo parado',clock(t.stop)]];if(t.night)r.push(['Noite ou feriado','+'+inp(t.tar.ac)+'%']);if(t.extra){r.push(['Corrida',brl(t.valor)]);r.push(['Pedágio ou extra',brl(t.extra)])}return r}
+function paint(){$('dfare').textContent=brl(total(cur));$('drows').replaceChildren(...rows(cur).map(([a,b])=>{const d=document.createElement('div');d.className='row';const s=document.createElement('span'),v=document.createElement('b');s.textContent=a;v.textContent=b;d.append(s,v);return d}))}
+function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dextra').value=inp(t.extra);$('dcli').value=t.cli||'';
+  $('dgap').hidden=!t.gaps;$('dgap').textContent='O GPS falhou '+t.gaps+(t.gaps===1?' vez':' vezes')+' (linha pontilhada). A distância pode estar menor que a real. Confira antes de cobrar.';
+  paint();if(!map2){map2=mk('map2');route2=L.layerGroup().addTo(map2)}map2.invalidateSize();draw(route2,t.pts);
+  if(t.pts.length){const e=t.pts.map(p=>p.slice(0,2));L.circleMarker(e[0],{radius:7,color:'#0a0a0a',fillColor:'#fff',fillOpacity:1}).addTo(route2);L.circleMarker(e[e.length-1],{radius:7,color:'#fff',fillColor:'#c8382c',fillOpacity:1}).addTo(route2);map2.fitBounds(e,{padding:[24,24],maxZoom:17,animate:false})}}
+$('dextra').oninput=()=>{cur.extra=num($('dextra').value);saveH();paint()};
+$('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
+$('back').onclick=()=>show('hist');
+$('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
+$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');window.open('https://wa.me/'+TOP+'?text='+encodeURIComponent(x),'_blank','noopener')};
+
+/* ---------- recibo ---------- */
+const logo=new Image();logo.src='../logo.jpg';
+function receipt(t){const c=document.createElement('canvas'),R=rows(t);if(t.cli)R.unshift(['Cliente',t.cli]);const mapH=t.pts.length>1?520:0;c.width=1080;c.height=620+mapH+R.length*74;
+  const g=c.getContext('2d'),f=(w,s)=>g.font=w+' '+s+"px 'DM Sans',sans-serif";g.fillStyle='#0a0a0a';g.fillRect(0,0,1080,c.height);
+  let y=60;if(logo.naturalWidth){const h=130,w=logo.naturalWidth*h/logo.naturalHeight;g.drawImage(logo,540-w/2,y,w,h)}y+=190;
+  g.textAlign='center';g.fillStyle='#f5f2ec';f(500,40);g.fillText('Recibo da corrida',540,y);y+=130;g.fillStyle='#e8c97a';f(700,120);g.fillText(brl(total(t)),540,y);y+=60;
+  if(mapH){g.fillStyle='#f5f2ec';g.fillRect(60,y,960,480);const k=Math.cos(t.pts[0][0]*Math.PI/180),P=t.pts.map(p=>[p[1]*k,-p[0],p[2]]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),d=Math.min(...Y),e=Math.max(...Y),s=Math.min(840/Math.max(b-a,1e-4),360/Math.max(e-d,1e-4)),q=p=>[540+(p[0]-(a+b)/2)*s,y+240+(p[1]-(d+e)/2)*s];
+    g.lineCap=g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#a87c12';for(let i=1;i<P.length;i++){g.setLineDash(P[i][2]?[2,24]:[]);g.beginPath();g.moveTo(...q(P[i-1]));g.lineTo(...q(P[i]));g.stroke()}g.setLineDash([]);
+    [[P[0],'#0a0a0a'],[P[P.length-1],'#c8382c']].forEach(([p,col])=>{g.beginPath();g.arc(...q(p),16,0,7);g.fillStyle=col;g.fill()});y+=mapH}
+  y+=50;for(const[a,b]of R){g.textAlign='left';g.fillStyle='#b5ae9f';f(400,36);g.fillText(a,60,y);g.textAlign='right';g.fillStyle='#f5f2ec';f(700,36);g.fillText(b,1020,y,660);y+=74}
+  g.textAlign='center';g.fillStyle='#b5ae9f';f(400,30);g.fillText('Top Transportes Executivo  (54) 99957-1460',540,y+20);g.fillText('Versão de teste. Não é documento fiscal.',540,y+64);return c}
+$('rec').onclick=()=>{receipt(cur).toBlob(async b=>{const f=new File([b],'recibo-top.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='recibo-top.png';a.click();toast('Recibo salvo nos downloads.')},'image/png')};
+
+/* ---------- início ---------- */
+const h=location.hash.match(/^#t=([\d._]+)$/);
+if(h){const v=h[1].split('_').map(Number);if(v.length===5&&v.every(isFinite)&&v[1]>0){cfg={nome:(cfg&&cfg.nome)||'',base:v[0],km:v[1],min:v[2],mc:v[3],ac:v[4]};store('top.cfg',cfg)}history.replaceState(null,'',location.pathname)}
+fill();if(T){draw(route,T.pts);wake();toast('Corrida em andamento recuperada.')}
+show('run');
+</script>
+</body>
+</html>
