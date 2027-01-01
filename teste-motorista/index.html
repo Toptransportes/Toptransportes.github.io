@@ -58,6 +58,10 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
 .trip{display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--card);color:var(--txt);font-weight:500;font-size:16px;padding:12px 14px;width:100%}
 .trip small{display:block;color:var(--mut);font-weight:400;font-size:14px}
 .trip b{color:var(--gold);font-size:19px;white-space:nowrap}
+.din{display:flex;gap:8px;align-items:center}
+.din span{font-size:15px;color:var(--mut);margin-right:4px}
+.din button{flex:1;min-height:46px;font-size:16px;font-weight:500;background:var(--card);color:var(--txt);border:1px solid #6b6454}
+.din button[aria-pressed=true]{background:var(--txt);color:#0a0a0a;font-weight:700}
 .car{width:22px;height:22px;border-radius:50%;background:#0a0a0a;border:4px solid #e8c97a;box-shadow:0 0 0 2px #0a0a0a}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;z-index:9;background:#f5f2ec;color:#0a0a0a;border-radius:10px;padding:13px 16px;font-size:16px;text-align:center}
 </style>
@@ -71,6 +75,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
     <div class="fare" id="fare">R$ 0,00</div>
     <div class="stats"><div><b id="km">0,00</b><small>km</small></div><div><b id="tm">00:00</b><small>tempo</small></div><div><b id="st">1,0x</b><small>dinâmica</small></div></div>
     <div class="gps" id="gps" role="status">Procurando GPS…</div>
+    <div class="din" role="group" aria-label="Dinâmica"><span>Dinâmica</span><button data-m="1">Sem</button><button data-m="1.1">1,1x</button><button data-m="1.2">1,2x</button></div>
     <button id="go" disabled>Iniciar corrida</button>
     <button id="end" class="stop" hidden>Finalizar corrida</button>
   </div>
@@ -105,7 +110,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
   <button id="save">Salvar</button>
   <div id="bolha" class="note" hidden><p style="margin-bottom:10px">Para ver o valor por cima do Waze, libere a janelinha. Para a contagem não parar com a tela apagada, tire o limite de bateria.</p><div style="display:flex;flex-direction:column;gap:10px"><button id="b-over" class="sec">Liberar janelinha</button><button id="b-bat" class="sec">Tirar limite de bateria</button></div></div>
   <div><h1 style="font-size:19px">Tarifa da Top</h1><div id="tab"></div></div>
-  <p class="m">A dinâmica é definida pela hora em que a corrida começa e vale até o fim. A corrida mínima não aumenta com a dinâmica.</p>
+  <p class="m">A dinâmica já vem marcada pela hora em que a corrida começa e vale para a corrida inteira. O motorista pode ligar, desligar ou trocar na tela da corrida. A corrida mínima não aumenta com a dinâmica.</p>
   <div class="note" id="aviso">Versão de teste: deixe esta tela aberta durante a corrida. Confira o valor com o Blumeter ou o rebU antes de cobrar.</div>
   <div class="note">Privacidade: o trajeto é gravado só entre Iniciar e Finalizar e fica neste celular. Avise o cliente. As imagens do mapa vêm do OpenStreetMap, que recebe a região vista na tela.</div>
 </section>
@@ -169,7 +174,7 @@ function onPos(p){const c=p.coords,now=Date.now();last=[c.latitude,c.longitude];
   if(follow)map.panTo(last,{animate:false});
   if(T&&!N){const n=T.pts.length;addFix(T,c.latitude,c.longitude,c.accuracy,now,c.speed);if(T.pts.length!==n)draw(route,T.pts);if(now-saved>3000){store('top.ativa',T);saved=now}}
   err='';tick()}
-let err='';
+let err='',manual=null;
 function onErr(e){err=e.code===1?'Localização bloqueada. Libere a localização para este site nas permissões do navegador.':'Sem sinal de GPS. Ligue a localização do celular.';tick()}
 function gps(){if(watch!==null)return;if(!navigator.geolocation){onErr({code:2});return}watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
 async function wake(){if(!N&&T&&!document.hidden&&'wakeLock'in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -181,13 +186,16 @@ function sync(){if(!N)return;const o=JSON.parse(N.estado());if(!o.ativa){T=null;
   if(o.lat&&o.idade<GAP){last=[o.lat,o.lng];last.acc=o.acc;last.t=Date.now()-o.idade;if(car)car.setLatLng(last);if(follow)map.panTo(last,{animate:false})}}
 function tick(){sync();const now=Date.now(),fresh=last&&now-last.t<GAP,ok=fresh&&last.acc<=MAX_ACC;
   if(T){$('fare').textContent=brl(N?T.valor:fare(T.tar,T.m/1000,now-T.ini,T.mult));$('km').textContent=dec(T.m/1000);$('tm').textContent=clock(now-T.ini);$('st').textContent=mx(T.mult)}
-  else{$('fare').textContent=brl(0);$('km').textContent='0,00';$('tm').textContent='00:00';$('st').textContent=mx(dinamica(now))}
+  else{$('fare').textContent=brl(0);$('km').textContent='0,00';$('tm').textContent='00:00';$('st').textContent=mx(multAgora())}
+  document.querySelectorAll('.din button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===multAgora()));
   $('gps').textContent=err||(ok?(T?(N?'Contando. Pode abrir o Waze ou apagar a tela.':'Gravando o trajeto. Deixe esta tela aberta.'):'GPS pronto'):fresh?'Sinal de GPS fraco. Vá para um lugar aberto.':'Procurando GPS…');
   $('gps').className='gps'+(ok&&!err?'':' bad');
   $('go').disabled=!ok;$('go').hidden=!!T;$('end').hidden=!T}
 setInterval(tick,1000);
 
-$('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=dinamica(now);route.clearLayers();follow=true;$('center').hidden=true;
+const multAgora=()=>T?T.mult:manual??dinamica(Date.now());
+document.querySelectorAll('.din button').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;if(T){T.mult=m;if(N)N.dinamica(m);else store('top.ativa',T)}else manual=m;tick()});
+$('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=multAgora();manual=null;route.clearLayers();follow=true;$('center').hidden=true;
   if(N){if(!N.iniciar(JSON.stringify({...TAR,mult})))toast('Libere a localização para iniciar.');tick();return}
   T={id:now,ini:now,tar:TAR,mult,m:0,gaps:0,pts:[],a:null,p:null,at:0,fix:0};addFix(T,last[0],last[1],last.acc,now);store('top.ativa',T);wake();tick()};
 $('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now();
@@ -226,7 +234,7 @@ $('dextra').oninput=()=>{cur.extra=num($('dextra').value);saveH();paint()};
 $('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
 $('back').onclick=()=>show('hist');
 $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
-$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');const u='https://wa.me/'+TOP+'?text='+encodeURIComponent(x);if(N)N.abrir(u);else window.open(u,'_blank','noopener')};
+$('top').onclick=()=>{const t=cur,x='*Corrida (app de teste)*\n'+rows(t).map(r=>r[0]+': '+r[1]).join('\n')+'\n*Total: '+brl(total(t))+'*'+(t.mult!==dinamica(t.ini)?'\nDinâmica mudada pelo motorista (pelo horário seria '+mx(dinamica(t.ini))+')':'')+(t.gaps?'\nFalhas de GPS: '+t.gaps:'');const u='https://wa.me/'+TOP+'?text='+encodeURIComponent(x);if(N)N.abrir(u);else window.open(u,'_blank','noopener')};
 
 /* ---------- recibo ---------- */
 const logo=new Image();logo.src='../logo.jpg';
