@@ -1,0 +1,28 @@
+name: App Android
+on:
+  push:
+    branches: [app-android]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Gerar
+        shell: bash
+        run: VERSAO=${{ github.run_number }} bash app/build.sh 2>&1 | tee /tmp/build.txt
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Testar no emulador
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, script: "bash app/teste.sh > app/saida/teste.txt 2>&1"}
+      - name: Guardar resultado na area apk-build
+        if: always()
+        run: |
+          mkdir -p /tmp/r app/saida; cp -r app/saida/. /tmp/r/; cp /tmp/build.txt /tmp/r/
+          git checkout -q --orphan apk-build; git rm -rfq . ; rm -rf app; cp -r /tmp/r/. .
+          git add -A; git -c user.name=ci -c user.email=ci@localhost commit -qm "Resultado ${{ github.run_number }}"; git push -qf origin apk-build
