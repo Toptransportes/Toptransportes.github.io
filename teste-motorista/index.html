@@ -70,6 +70,10 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
 .add button:first-child{grid-column:1/-1}
 .car{width:22px;height:22px;border-radius:50%;background:#0a0a0a;border:4px solid #e8c97a;box-shadow:0 0 0 2px #0a0a0a}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;z-index:9;background:#f5f2ec;color:#0a0a0a;border-radius:10px;padding:13px 16px;font-size:16px;text-align:center}
+#ask{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+#ask>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;max-width:440px;width:100%}
+#ask p{font-size:19px;line-height:1.35;margin-bottom:20px}
+.askbtn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 </style>
 </head>
 <body>
@@ -113,7 +117,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
   <div class="add" id="fadd"><button data-t="ganho" class="sec">+ Outro ganho</button><button data-t="comb" class="sec">Abastecimento</button><button data-t="manut" class="sec">Manutenção</button><button data-t="outros" class="sec">Outra despesa</button><button data-t="odo" class="sec">Odômetro</button></div>
   <div id="fform" class="note" hidden><div style="display:flex;flex-direction:column;gap:12px"><label><span id="flab"></span><input type="text" inputmode="decimal" id="fval"></label><label id="fdl">Descrição (opcional)<input type="text" id="fdesc" maxlength="40"></label><button id="fsave">Salvar</button><button id="fcancel" class="sec">Cancelar</button></div></div>
   <div id="flist" style="display:flex;flex-direction:column;gap:10px"></div>
-  <p class="m">As corridas do app entram sozinhas como ganho. A comissão da Top ainda não é descontada do lucro. Tudo fica só neste celular: se desinstalar o app, os lançamentos são perdidos.</p>
+  <p class="m">Ao fim de cada corrida você escolhe se ela entra aqui como ganho. A comissão da Top ainda não é descontada do lucro. Tudo fica só neste celular: se desinstalar o app, os lançamentos são perdidos.</p>
 </section>
 <section id="s-det" class="scroll" hidden>
   <div id="map2" aria-label="Mapa da corrida"></div>
@@ -144,6 +148,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
 </section>
 </main>
 <nav id="nav"><button data-s="run">Corrida</button><button data-s="est">Estimar</button><button data-s="hist">Corridas</button><button data-s="fin">Finanças</button><button data-s="cfg">Tarifa</button></nav>
+<div id="ask" hidden role="alertdialog" aria-labelledby="askt"><div><p id="askt"></p><div class="askbtn"><button id="askno" class="sec">Fechar</button><button id="askyes">Adicionar</button></div></div></div>
 <div id="toast" role="status" hidden></div>
 <script src="leaflet.js"></script>
 <script>
@@ -193,11 +198,15 @@ const diag=t=>t.nf?'Teste '+(t.ver||'site')+': '+dec(t.km)+' km; posição '+dec
 const N=window.Nativo||null,VER=N&&N.versao?N.versao():'',mx=m=>dec(m,1)+'x';
 let cfg=load('top.cfg',null),T=N?null:load('top.ativa',null),H=load('top.hist',[]).filter(t=>t.mult),cur=null,last=null,watch=null,lock=null,follow=true,saved=0;
 let F=load('top.fin',[]);
-{const lim=Date.now()-30*864e5,old=H.filter(t=>t.ini<=lim);if(old.length){const tem=new Set(F.map(f=>f.id));for(const t of old)if(!tem.has(t.id))F.push({id:t.id,t:t.ini,tipo:'corrida',valor:t.cobrado??Math.round((t.valor+(t.extra||0))*100)/100,km:t.km});if(store('top.fin',F)){H=H.filter(t=>t.ini>lim);store('top.hist',H)}}}
+{const lim=Date.now()-30*864e5,old=H.filter(t=>t.ini<=lim);if(old.length){const tem=new Set(F.map(f=>f.id));for(const t of old)if(!tem.has(t.id)&&t.fin!==false)F.push({id:t.id,t:t.ini,tipo:'corrida',valor:t.cobrado??Math.round((t.valor+(t.extra||0))*100)/100,km:t.km});if(store('top.fin',F)){H=H.filter(t=>t.ini>lim);store('top.hist',H)}}}
 const saveH=()=>{while(!store('top.hist',H)&&H.length){const o=[...H].reverse().find(t=>t.pts.length);if(!o)break;o.pts=[]}};
 const ready=()=>cfg&&cfg.nome;
 const appval=t=>Math.round((t.valor+(t.extra||0))*100)/100;
 const total=t=>t.cobrado!=null?t.cobrado:appval(t);
+// Ao fim de cada corrida, pergunta se entra no Controle Financeiro (Finanças). Não muda o envio à Top.
+function askFin(t){$('askt').textContent='Deseja adicionar '+brl(total(t))+' ao Controle Financeiro?';$('ask').hidden=false;
+  $('askyes').onclick=()=>{t.fin=true;saveH();$('ask').hidden=true;toast('Adicionado ao Controle Financeiro.')};
+  $('askno').onclick=()=>{t.fin=false;saveH();$('ask').hidden=true}}
 
 /* ---------- mapa ---------- */
 function mk(id){const m=L.map(id,{zoomControl:false}).setView([-29.1667,-51.5165],14);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);return m}
@@ -240,7 +249,7 @@ $('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=m
 $('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now();
   if(N){const o=JSON.parse(N.finalizar());Object.assign(T,{m:o.m,mp:o.mp,md:o.md,nf:o.nf,nv:o.nv,mq:o.mq,gaps:o.gaps,pts:o.pts})}else if(T.a){trecho(T,0,true);T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)])}
   const r={id:T.ini,ini:T.ini,fim:now,mot:cfg.nome,km:T.m/1000,kmp:(T.mp||0)/1000,kmd:(T.md||0)/1000,nf:T.nf||0,nv:T.nv||0,mq:T.mq||0,ver:VER,mult:T.mult,tar:TAR,valor:fare(TAR,T.m/1000,now-T.ini,T.mult),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
-  H.unshift(r);saveH();topSend(r);if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r)};
+  H.unshift(r);saveH();topSend(r);if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r);askFin(r)};
 
 /* ---------- valor fixo ---------- */
 let runmode='taxi';
@@ -252,7 +261,7 @@ function setmode(r){if(T)r='taxi';runmode=r;const fx=r==='fixo';
 document.querySelectorAll('#runmode button').forEach(b=>b.onclick=()=>setmode(b.dataset.r));
 $('fxreg').onclick=()=>{if(!ready()){show('cfg');return}const v=num($('fxval').value);if(!v){toast('Digite o valor da corrida.');$('fxval').focus();return}
   const now=Date.now(),r={id:now,ini:now,fim:now,mot:cfg.nome,fixo:true,km:0,kmp:0,kmd:0,nf:0,nv:0,mq:0,ver:VER,mult:1,tar:TAR,valor:v,cobrado:v,gaps:0,pts:[],extra:0,cli:$('fxcli').value.trim()};
-  H.unshift(r);saveH();topSend(r);$('fxval').value=$('fxcli').value='';toast('Corrida registrada.');detail(r)};
+  H.unshift(r);saveH();topSend(r);$('fxval').value=$('fxcli').value='';detail(r);askFin(r)};
 
 /* ---------- endereços (origem e destino) ---------- */
 async function geocode(lat,lng){try{const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat='+lat+'&lon='+lng,{headers:{'Accept-Language':'pt-BR'}});if(!res.ok)return'';const a=(await res.json()).address||{},rua=a.road||a.pedestrian||a.footway||a.neighbourhood||'',n=a.house_number?', '+a.house_number:'',bairro=a.suburb||a.city_district||a.neighbourhood||'';return((rua+n)+(rua&&bairro?' - '+bairro:bairro)).trim().slice(0,60)}catch(e){return''}}
@@ -307,7 +316,7 @@ $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.
 /* ---------- finanças ---------- */
 const TIPO={ganho:'Outro ganho',comb:'Abastecimento',manut:'Manutenção',outros:'Outra despesa',odo:'Odômetro'};let per=1,ftipo=null;
 function fin(){const d=new Date();d.setHours(0,0,0,0);if(per)d.setDate(d.getDate()-per+1);const de=per?+d:0,f=F.filter(x=>x.t>=de),soma=(t)=>f.filter(x=>x.tipo===t).reduce((s,x)=>s+x.valor,0);
-  const c=[...H.filter(t=>t.ini>=de).map(t=>({valor:total(t),km:t.km})),...f.filter(x=>x.tipo==='corrida')],vc=c.reduce((s,x)=>s+x.valor,0),km=c.reduce((s,x)=>s+x.km,0),desp=soma('comb')+soma('manut')+soma('outros'),lucro=vc+soma('ganho')-desp;
+  const c=[...H.filter(t=>t.ini>=de&&t.fin!==false).map(t=>({valor:total(t),km:t.km})),...f.filter(x=>x.tipo==='corrida')],vc=c.reduce((s,x)=>s+x.valor,0),km=c.reduce((s,x)=>s+x.km,0),desp=soma('comb')+soma('manut')+soma('outros'),lucro=vc+soma('ganho')-desp;
   const o=f.filter(x=>x.tipo==='odo').map(x=>x.valor),rod=o.length>1?Math.max(...o)-Math.min(...o):0;
   $('flucro').textContent=(lucro<0?'- ':'')+brl(Math.abs(lucro));
   put($('frows'),[['Corridas ('+c.length+')',brl(vc)],['Outros ganhos',brl(soma('ganho'))],['Abastecimento',brl(soma('comb'))],['Manutenção',brl(soma('manut'))],['Outras despesas',brl(soma('outros'))],['Km em corrida',dec(km)+' km'],...(rod?[['Km rodados (odômetro)',dec(rod,0)+' km'],['Lucro por km rodado',(lucro<0?'- ':'')+brl(Math.abs(lucro/rod))]]:[])]);
