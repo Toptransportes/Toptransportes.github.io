@@ -9,8 +9,8 @@ import java.nio.file.*;
 final class Conta {
   static volatile Conta atual;
   static final double ACC = 40, PASSO = 10; static final long BURACO = 15000;
-  long ini, fix; double base, km, min, mc, mult, m, acc; int gaps;
-  double[] a, p, ult; JSONArray pts = new JSONArray();
+  long ini, fix; double base, km, min, mc, mult, m, mp, acc; int gaps;
+  double[] a, b, p, ult; Double va; JSONArray pts = new JSONArray();
 
   static double r5(double v) { return Math.round(v * 1e5) / 1e5; }
   synchronized double valor() {
@@ -27,19 +27,21 @@ final class Conta {
   synchronized void add(double lat, double lng, double ac, long now, Double vel) {
     if (ac > ACC) return;
     double[] q = {lat, lng}; acc = ac;
-    if (a == null) { a = p = q; fix = now; ponto(q, false); return; }
-    long quieto = now - fix;
-    if (dist(p, q) / Math.max(quieto / 1000.0, 1) > 60) return;
-    p = q; fix = now;
-    double d = dist(a, q); boolean gap = quieto > BURACO && d > 50;
-    if (!gap && (d < Math.max(PASSO, ac * .6) || (vel != null && vel < .7 && d < 50))) return;
-    m += d; a = q;
+    if (a == null) { a = b = p = q; fix = now; va = vel; ponto(q, false); return; }
+    long quieto = now - fix; if (quieto <= 0) return;
+    double s = quieto / 1000.0, salto = dist(p, q); if (salto / Math.max(s, 1) > 60) return;
+    boolean gap = quieto > BURACO && salto > 50, parado = vel != null && vel < .7; double min = Math.max(PASSO, ac * .6);
+    double db = dist(b, q); if (gap || (db >= min && !(parado && db < 50))) { mp += db; b = q; }
+    if (vel != null && quieto <= 3000) { double v0 = va == null ? vel : va; if (!parado || (va != null && va >= .7)) m += (vel + v0) / 2 * s; a = q; }
+    else if (vel != null) { if (salto >= min) m += salto; a = q; }
+    else { double d = dist(a, q); if (gap || d >= min) { m += d; a = q; } }
+    p = q; fix = now; va = vel;
     if (gap) { gaps++; ponto(q, true); } else if (ult == null || dist(ult, q) >= 20) ponto(q, false);
   }
   synchronized String pontos() { return pts.toString(); }
   synchronized String json(boolean tudo) {
     try {
-      JSONObject o = new JSONObject().put("ativa", true).put("ini", ini).put("m", m).put("mult", mult).put("gaps", gaps).put("n", pts.length()).put("valor", valor());
+      JSONObject o = new JSONObject().put("ativa", true).put("ini", ini).put("m", m).put("mp", mp).put("mult", mult).put("gaps", gaps).put("n", pts.length()).put("valor", valor());
       if (p != null) o.put("lat", p[0]).put("lng", p[1]).put("acc", acc).put("idade", System.currentTimeMillis() - fix);
       if (tudo) {
         o.put("fix", fix).put("base", base).put("km", km).put("min", min).put("mc", mc);
@@ -65,8 +67,8 @@ final class Conta {
     if (atual != null) return atual;
     try { if (!arq(x).exists()) return null;
       JSONObject o = new JSONObject(new String(Files.readAllBytes(arq(x).toPath()), StandardCharsets.UTF_8));
-      Conta c = nova(o); c.ini = o.getLong("ini"); c.m = o.getDouble("m"); c.gaps = o.getInt("gaps"); c.fix = o.getLong("fix"); c.pts = o.getJSONArray("pts"); c.acc = o.optDouble("acc", 99);
-      if (o.has("a")) { JSONArray a = o.getJSONArray("a"); c.a = new double[]{a.getDouble(0), a.getDouble(1)}; c.p = new double[]{o.getDouble("lat"), o.getDouble("lng")}; c.ult = c.a; }
+      Conta c = nova(o); c.ini = o.getLong("ini"); c.m = o.getDouble("m"); c.mp = o.optDouble("mp", 0); c.gaps = o.getInt("gaps"); c.fix = o.getLong("fix"); c.pts = o.getJSONArray("pts"); c.acc = o.optDouble("acc", 99);
+      if (o.has("a")) { JSONArray a = o.getJSONArray("a"); c.a = new double[]{a.getDouble(0), a.getDouble(1)}; c.p = new double[]{o.getDouble("lat"), o.getDouble("lng")}; c.ult = c.b = c.a; }
       return atual = c;
     } catch (Exception e) { return null; }
   }

@@ -75,7 +75,7 @@ public class Corrida extends Service implements LocationListener {
         } return false; } });
     try { wm.addView(bolha, lp); } catch (Exception e) { bolha = null; }
   }
-  @Override public void onLocationChanged(Location l) { Conta c = Conta.atual; if (c != null) c.add(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 30, System.currentTimeMillis(), l.hasSpeed() ? (double) l.getSpeed() : null); }
+  @Override public void onLocationChanged(Location l) { Conta c = Conta.atual; if (c != null) c.add(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 30, System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000, l.hasSpeed() ? (double) l.getSpeed() : null); }
   @Override public void onProviderEnabled(String p) { }
   @Override public void onProviderDisabled(String p) { }
   @Override public void onStatusChanged(String p, int s, Bundle b) { }

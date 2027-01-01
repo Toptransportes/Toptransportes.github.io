@@ -18,6 +18,6 @@ adb shell input keyevent 223; geo 30; adb shell dumpsys power | grep -m1 mWakefu
 adb shell am start -W -n $P/.Tela; sleep 2; echo DEPOIS_TELA_APAGADA; js "N.estado()"; echo "esperado_m ~ $(( (i-i0)*20 ))"
 adb exec-out screencap -p > $S/4-volta.png
 adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.Tela; sleep 6; fwd; geo 3; echo DEPOIS_DE_FECHAR_A_FORCA; js "N.estado()"
-js "window.confirm=()=>true;\$('end').click();\$('drows').innerText"; sleep 3; adb exec-out screencap -p > $S/5-fim.png
+js "window.confirm=()=>true;\$('end').click();\$('drows').innerText"; sleep 3; js "H[0].km+' km, por posicao '+H[0].kmp"; adb exec-out screencap -p > $S/5-fim.png
 js "\$('rec').click();'recibo'"; sleep 4; adb exec-out screencap -p > $S/6-recibo.png; js "N.estado()"
 adb logcat -d | grep -E "AndroidRuntime|FATAL|TopMotorista|chromium.*rror" | head -30; true
