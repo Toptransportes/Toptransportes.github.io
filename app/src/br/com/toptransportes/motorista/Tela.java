@@ -52,6 +52,7 @@ public class Tela extends Activity {
 
   class Ponte {
     @JavascriptInterface public String estado() { Conta c = Conta.recuperar(Tela.this); return c == null ? "{\"ativa\":false}" : c.json(false); }
+    @JavascriptInterface public String versao() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; } }
     @JavascriptInterface public String pontos() { Conta c = Conta.atual; return c == null ? "[]" : c.pontos(); }
     @JavascriptInterface public boolean iniciar(String t) {
       if (!temGps()) { runOnUiThread(Tela.this::pedir); return false; }
@@ -60,7 +61,7 @@ public class Tela extends Activity {
       runOnUiThread(Tela.this::servico); return true; }
     @JavascriptInterface public void dinamica(double m) { Conta c = Conta.atual; if (c != null && (m == 1 || m == 1.1 || m == 1.2)) { synchronized (c) { c.mult = m; } c.salvar(Tela.this); } }
     /** Para de contar e devolve tudo; o arquivo só some em limpar(), depois que a página salvou. */
-    @JavascriptInterface public String finalizar() { Conta c = Conta.atual; stopService(new Intent(Tela.this, Corrida.class)); return c == null ? "{}" : c.json(true); }
+    @JavascriptInterface public String finalizar() { Conta c = Conta.atual; stopService(new Intent(Tela.this, Corrida.class)); if (c == null) return "{}"; c.trecho(0, true); return c.json(true); }
     @JavascriptInterface public void limpar() { Conta.apagar(Tela.this); }
     @JavascriptInterface public boolean temJanela() { return Settings.canDrawOverlays(Tela.this); }
     @JavascriptInterface public void pedirJanela() { runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())))); }

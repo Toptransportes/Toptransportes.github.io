@@ -28,7 +28,9 @@ public class Corrida extends Service implements LocationListener {
       if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION); else startForeground(1, n);
       if (c == null) { stopSelf(); return START_NOT_STICKY; }
       if (!rodando) {
-        lm = getSystemService(LocationManager.class); lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, Looper.getMainLooper());
+        lm = getSystemService(LocationManager.class); 
+        if (Build.VERSION.SDK_INT >= 31) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, new LocationRequest.Builder(1000).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setMinUpdateIntervalMillis(500).setMaxUpdateDelayMillis(0).build(), getMainExecutor(), this);
+        else lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, Looper.getMainLooper());
         wl = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "top:corrida"); wl.acquire(12 * 3600 * 1000L);
         wm = getSystemService(WindowManager.class); rodando = true; h.post(passo);
       }
