@@ -1,0 +1,36 @@
+name: TopMotorista
+options:
+  bundleIdPrefix: br.com.toptransportes
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  TopMotorista:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources/ponte.js
+        buildPhase: resources
+      - path: web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: "Top Motorista"
+        PRODUCT_BUNDLE_IDENTIFIER: br.com.toptransportes.motorista
+        MARKETING_VERSION: "1.8"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+schemes:
+  TopMotorista:
+    build:
+      targets:
+        TopMotorista: all

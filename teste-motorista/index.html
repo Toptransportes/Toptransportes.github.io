@@ -229,9 +229,10 @@ async function wake(){if(!N&&T&&!document.hidden&&'wakeLock'in navigator)try{loc
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(T&&!N)store('top.ativa',T)}else{wake();if(watch!==null&&ready()){navigator.geolocation.clearWatch(watch);watch=null;gps()}}});
 
 // No app Android quem conta é o serviço do celular; aqui só mostramos.
-function sync(){if(!N)return;const o=JSON.parse(N.estado());if(!o.ativa){T=null;return}const old=T;T={ini:o.ini,m:o.m,mult:o.mult,tar:TAR,gaps:o.gaps,n:o.n,valor:o.valor,pts:old?old.pts:[]};
-  if(!old||old.n!==o.n||old.ini!==o.ini){T.pts=JSON.parse(N.pontos());draw(route,T.pts)}
-  if(o.lat&&o.idade<GAP){last=[o.lat,o.lng];last.acc=o.acc;last.t=Date.now()-o.idade;if(car)car.setLatLng(last);if(follow)map.panTo(last,{animate:false})}}
+function sync(){if(!N)return;const o=JSON.parse(N.estado());
+  if(o.lat&&o.idade<GAP){last=[o.lat,o.lng];last.acc=o.acc;last.t=Date.now()-o.idade;if(!car){car=L.marker(last,{icon:L.divIcon({className:'',html:'<div class="car"></div>',iconSize:[22,22]})}).addTo(map);map.setView(last,16)}else car.setLatLng(last);if(follow)map.panTo(last,{animate:false})}
+  if(!o.ativa){T=null;return}const old=T;T={ini:o.ini,m:o.m,mult:o.mult,tar:TAR,gaps:o.gaps,n:o.n,valor:o.valor,pts:old?old.pts:[]};
+  if(!old||old.n!==o.n||old.ini!==o.ini){T.pts=JSON.parse(N.pontos());draw(route,T.pts)}}
 function tick(){sync();const now=Date.now(),fresh=last&&now-last.t<GAP,ok=fresh&&last.acc<=MAX_ACC;
   if(T){$('fare').textContent=brl(N?T.valor:fare(T.tar,T.m/1000,now-T.ini,T.mult));$('km').textContent=dec(T.m/1000);$('tm').textContent=clock(now-T.ini);$('st').textContent=mx(T.mult)}
   else{$('fare').textContent=brl(0);$('km').textContent='0,00';$('tm').textContent='00:00';$('st').textContent=mx(multAgora())}

@@ -1,0 +1,16 @@
+name: App iOS
+on:
+  push:
+    branches: [app-ios]
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: brew install xcodegen
+      - name: Compilar (simulador, sem assinatura)
+        run: bash app-ios/build.sh

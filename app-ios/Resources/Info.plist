@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>pt-BR</string>
+  <key>CFBundleDisplayName</key>
+  <string>Top Motorista</string>
+  <key>CFBundleName</key>
+  <string>Top Motorista</string>
+  <key>CFBundleIdentifier</key>
+  <string>br.com.toptransportes.motorista</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.8</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>LSRequiresIPhoneOS</key>
+  <true/>
+  <key>UILaunchScreen</key>
+  <dict>
+    <key>UIColorName</key>
+    <string></string>
+  </dict>
+  <key>UISupportedInterfaceOrientations</key>
+  <array>
+    <string>UIInterfaceOrientationPortrait</string>
+  </array>
+  <key>UIStatusBarStyle</key>
+  <string>UIStatusBarStyleLightContent</string>
+  <key>UIViewControllerBasedStatusBarAppearance</key>
+  <false/>
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>location</string>
+  </array>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>O Top Motorista usa sua localização para medir a corrida (km e trajeto).</string>
+  <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+  <string>Permita "Sempre" para a corrida continuar sendo contada com a tela apagada ou o Waze aberto.</string>
+</dict>
+</plist>
