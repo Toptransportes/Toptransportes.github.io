@@ -1,0 +1,30 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1826 ms
+Starting: Intent { cmp=br.com.toptransportes.motorista/.Tela }
+Status: ok
+LaunchState: COLD
+Activity: br.com.toptransportes.motorista/.Tela
+TotalTime: 3119
+WaitTime: 3176
+Complete
+1.9
+GPS pronto
+iniciou
+ABERTO real_m=240 {"ativa":true,"ini":1798901768784,"m":210.10064118242263,"mp":239.99571667457207,"md":234.05659101533885,"nf":25,"nv":0,"mq":1029,"mult":1,"gaps":0,"n":11,"valor":15,"lat":-29.16454,"lng":-51.5165,"acc":5,"idade":257}
+OUTRO_APP real_m=870 {"ativa":true,"ini":1798901768784,"m":864.2838507651733,"mp":851.9384629751361,"md":876.071516465187,"nf":109,"nv":0,"mq":2000,"mult":1,"gaps":0,"n":34,"valor":15,"lat":-29.158875,"lng":-51.5165,"acc":5,"idade":1068}
+  mWakefulness=Asleep
+TELA_APAGADA real_m=2070 {"ativa":true,"ini":1798901768784,"m":2039.2370471214701,"mp":2059.886016090488,"md":2054.312272693157,"nf":202,"nv":0,"mq":2000,"mult":1,"gaps":0,"n":72,"valor":15.25,"lat":-29.148173333333332,"lng":-51.5165,"acc":5,"idade":1780}
+PARADO real_m=2070 {"ativa":true,"ini":1798901768784,"m":2070.256659956339,"mp":2069.8935594885143,"md":2079.6792804589268,"nf":206,"nv":0,"mq":2009,"mult":1,"gaps":0,"n":73,"valor":15.39,"lat":-29.148083333333332,"lng":-51.5165,"acc":5,"idade":122}
+    topResumedActivity=ActivityRecord{10527b7 u0 br.com.toptransportes.motorista/.Tela t8}
+Teste 1.9: 2,07 km; posição 2,07; velocidade 2,08; 214 leituras; maior intervalo 2 s; sem velocidade 0.
+http://10.0.2.2:8799/
+corrida fixa
+recibo
+--- PENDENTES ---
+0
+--- POSTS (campos) ---
+corrida Teste 15.48 token_ok 
+recibo Teste 30 token_ok png:215884
