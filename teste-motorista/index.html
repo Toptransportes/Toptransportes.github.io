@@ -128,7 +128,7 @@ nav button[aria-current=page]{color:var(--gold);font-weight:700}
   <div id="drows"></div>
   <label>Quanto você cobrou? (R$)<input type="text" inputmode="decimal" id="dcobr"></label>
   <p class="m" style="margin-top:-4px">Deixe como está para usar o valor do app. Pode arredondar.</p>
-  <label>Pedágio ou extra (R$)<input type="text" inputmode="decimal" id="dextra"></label>
+  <button id="env">Enviar valor para a Top</button>
   <label>Nome do cliente (opcional)<input type="text" id="dcli" maxlength="40"></label>
   <label>E-mail do cliente (para o recibo)<input type="email" id="dmail" autocomplete="email"></label>
   <button id="rec">Enviar recibo por e-mail</button>
@@ -229,9 +229,10 @@ async function wake(){if(!N&&T&&!document.hidden&&'wakeLock'in navigator)try{loc
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(T&&!N)store('top.ativa',T)}else{wake();if(watch!==null&&ready()){navigator.geolocation.clearWatch(watch);watch=null;gps()}}});
 
 // No app Android quem conta é o serviço do celular; aqui só mostramos.
-function sync(){if(!N)return;const o=JSON.parse(N.estado());if(!o.ativa){T=null;return}const old=T;T={ini:o.ini,m:o.m,mult:o.mult,tar:TAR,gaps:o.gaps,n:o.n,valor:o.valor,pts:old?old.pts:[]};
-  if(!old||old.n!==o.n||old.ini!==o.ini){T.pts=JSON.parse(N.pontos());draw(route,T.pts)}
-  if(o.lat&&o.idade<GAP){last=[o.lat,o.lng];last.acc=o.acc;last.t=Date.now()-o.idade;if(car)car.setLatLng(last);if(follow)map.panTo(last,{animate:false})}}
+function sync(){if(!N)return;const o=JSON.parse(N.estado());
+  if(o.lat&&o.idade<GAP){last=[o.lat,o.lng];last.acc=o.acc;last.t=Date.now()-o.idade;if(!car){car=L.marker(last,{icon:L.divIcon({className:'',html:'<div class="car"></div>',iconSize:[22,22]})}).addTo(map);map.setView(last,16)}else car.setLatLng(last);if(follow)map.panTo(last,{animate:false})}
+  if(!o.ativa){T=null;return}const old=T;T={ini:o.ini,m:o.m,mult:o.mult,tar:TAR,gaps:o.gaps,n:o.n,valor:o.valor,pts:old?old.pts:[]};
+  if(!old||old.n!==o.n||old.ini!==o.ini){T.pts=JSON.parse(N.pontos());draw(route,T.pts)}}
 function tick(){sync();const now=Date.now(),fresh=last&&now-last.t<GAP,ok=fresh&&last.acc<=MAX_ACC;
   if(T){$('fare').textContent=brl(N?T.valor:fare(T.tar,T.m/1000,now-T.ini,T.mult));$('km').textContent=dec(T.m/1000);$('tm').textContent=clock(now-T.ini);$('st').textContent=mx(T.mult)}
   else{$('fare').textContent=brl(0);$('km').textContent='0,00';$('tm').textContent='00:00';$('st').textContent=mx(multAgora())}
@@ -249,7 +250,7 @@ $('go').onclick=()=>{if(!ready()){show('cfg');return}const now=Date.now(),mult=m
 $('end').onclick=()=>{if(!confirm('Finalizar a corrida?'))return;const now=Date.now();
   if(N){const o=JSON.parse(N.finalizar());Object.assign(T,{m:o.m,mp:o.mp,md:o.md,nf:o.nf,nv:o.nv,mq:o.mq,gaps:o.gaps,pts:o.pts})}else if(T.a){trecho(T,0,true);T.pts.push([+T.a[0].toFixed(5),+T.a[1].toFixed(5)])}
   const r={id:T.ini,ini:T.ini,fim:now,mot:cfg.nome,km:T.m/1000,kmp:(T.mp||0)/1000,kmd:(T.md||0)/1000,nf:T.nf||0,nv:T.nv||0,mq:T.mq||0,ver:VER,mult:T.mult,tar:TAR,valor:fare(TAR,T.m/1000,now-T.ini,T.mult),gaps:T.gaps,pts:T.pts,extra:0,cli:''};
-  H.unshift(r);saveH();topSend(r);if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r);askFin(r)};
+  H.unshift(r);saveH();if(N)N.limpar();T=null;try{localStorage.removeItem('top.ativa')}catch(e){}if(lock){lock.release().catch(()=>{});lock=null}route.clearLayers();tick();detail(r);askFin(r)};
 
 /* ---------- valor fixo ---------- */
 let runmode='taxi';
@@ -261,7 +262,7 @@ function setmode(r){if(T)r='taxi';runmode=r;const fx=r==='fixo';
 document.querySelectorAll('#runmode button').forEach(b=>b.onclick=()=>setmode(b.dataset.r));
 $('fxreg').onclick=()=>{if(!ready()){show('cfg');return}const v=num($('fxval').value);if(!v){toast('Digite o valor da corrida.');$('fxval').focus();return}
   const now=Date.now(),r={id:now,ini:now,fim:now,mot:cfg.nome,fixo:true,km:0,kmp:0,kmd:0,nf:0,nv:0,mq:0,ver:VER,mult:1,tar:TAR,valor:v,cobrado:v,gaps:0,pts:[],extra:0,cli:$('fxcli').value.trim()};
-  H.unshift(r);saveH();topSend(r);$('fxval').value=$('fxcli').value='';detail(r);askFin(r)};
+  H.unshift(r);saveH();$('fxval').value=$('fxcli').value='';detail(r);askFin(r)};
 
 /* ---------- endereços (origem e destino) ---------- */
 async function geocode(lat,lng){try{const res=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat='+lat+'&lon='+lng,{headers:{'Accept-Language':'pt-BR'}});if(!res.ok)return'';const a=(await res.json()).address||{},rua=a.road||a.pedestrian||a.footway||a.neighbourhood||'',n=a.house_number?', '+a.house_number:'',bairro=a.suburb||a.city_district||a.neighbourhood||'';return((rua+n)+(rua&&bairro?' - '+bairro:bairro)).trim().slice(0,60)}catch(e){return''}}
@@ -273,7 +274,8 @@ function payload(t){return{tipo:'corrida',id:t.id,ts:t.ini,motorista:t.mot,valor
 function topSend(t){if(N&&N.enviarCorrida)N.enviarCorrida(JSON.stringify(payload(t)))}
 
 /* ---------- telas ---------- */
-function show(s){if(s!=='cfg'&&!ready()){s='cfg'}
+function show(s){if(s!=='det'&&N&&cur&&!cur.enviado&&!$('s-det').hidden){topSend(cur);cur.enviado=true;saveH()}
+  if(s!=='cfg'&&!ready()){s='cfg'}
   for(const x of['run','est','hist','fin','det','cfg'])$('s-'+x).hidden=x!==s;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.s===(s==='det'?'hist':s)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('who').textContent=cfg?cfg.nome||'':'';
@@ -301,15 +303,14 @@ function rows(t){const r=[['Motorista',t.mot]];
   if(t.extra){r.push(['Corrida',brl(t.valor)]);r.push(['Pedágio ou extra',brl(t.extra)])}
   return r}
 function paint(){$('dfare').textContent=brl(total(cur));put($('drows'),rows(cur))}
-function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dextra').value=inp(t.extra);$('dcli').value=t.cli||'';$('dcobr').value=inp(total(t));$('dmail').value='';$('denvio').textContent=N?'Enviada à Top (ou assim que tiver internet).':'';enderecos(t);
-  $('dextra').parentElement.hidden=!!t.fixo;
+function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dcli').value=t.cli||'';$('dcobr').value=inp(total(t));$('dmail').value='';$('denvio').textContent=N?(t.enviado?'Valor enviado à Top ✓':'Toque em "Enviar valor" para mandar à Top.'):'';enderecos(t);
   $('dgap').hidden=!t.gaps;$('dgap').textContent='O GPS falhou '+t.gaps+(t.gaps===1?' vez':' vezes')+' (linha pontilhada). A distância pode estar menor que a real. Confira antes de cobrar.';
   $('dconf').textContent=diag(t);
   paint();if(!map2){map2=mk('map2');route2=L.layerGroup().addTo(map2)}map2.invalidateSize();draw(route2,t.pts);
   if(t.pts.length){const e=t.pts.map(p=>p.slice(0,2));L.circleMarker(e[0],{radius:7,color:'#0a0a0a',fillColor:'#fff',fillOpacity:1}).addTo(route2);L.circleMarker(e[e.length-1],{radius:7,color:'#fff',fillColor:'#c8382c',fillOpacity:1}).addTo(route2);map2.fitBounds(e,{padding:[24,24],maxZoom:17,animate:false})}}
-$('dextra').oninput=()=>{cur.extra=num($('dextra').value);if(cur.cobrado==null)$('dcobr').value=inp(appval(cur));saveH();paint()};
 $('dcobr').oninput=()=>{const x=$('dcobr').value.trim();cur.cobrado=x?num(x):null;const a=appval(cur);if(cur.cobrado!=null&&a&&(cur.cobrado>a*1.5||cur.cobrado<a*.5))toast('Confira o valor digitado.');saveH();paint()};
 $('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
+$('env').onclick=()=>{if(!N){toast('Disponível só no app.');return}topSend(cur);cur.enviado=true;saveH();$('denvio').textContent='Valor enviado à Top ✓ (ou assim que tiver internet).';toast('Valor enviado à Top.')};
 $('back').onclick=()=>show('hist');
 $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
 
