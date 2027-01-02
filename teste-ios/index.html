@@ -323,7 +323,7 @@ function detail(t){cur=t;show('det');$('s-det').scrollTop=0;$('dcli').value=t.cl
   if(t.pts.length){const e=t.pts.map(p=>p.slice(0,2));L.circleMarker(e[0],{radius:7,color:'#0a0a0a',fillColor:'#fff',fillOpacity:1}).addTo(route2);L.circleMarker(e[e.length-1],{radius:7,color:'#fff',fillColor:'#c8382c',fillOpacity:1}).addTo(route2);map2.fitBounds(e,{padding:[24,24],maxZoom:17,animate:false})}}
 $('dcobr').oninput=()=>{const x=$('dcobr').value.trim();cur.cobrado=x?num(x):null;const a=appval(cur);if(cur.cobrado!=null&&a&&(cur.cobrado>a*1.5||cur.cobrado<a*.5))toast('Confira o valor digitado.');saveH();paint()};
 $('dcli').oninput=()=>{cur.cli=$('dcli').value.trim();saveH()};
-$('env').onclick=()=>{if(!N){toast('Disponível só no app.');return}topSend(cur);cur.enviado=true;saveH();$('denvio').textContent='Valor enviado à Top ✓ (ou assim que tiver internet).';toast('Valor enviado à Top.')};
+$('env').onclick=()=>{if(!N&&!(envioUrl()&&envioKey())){toast('Configure o link e a chave em Configurações.');return}topSend(cur);cur.enviado=true;saveH();$('denvio').textContent='Valor enviado à Top ✓ (ou assim que tiver internet).';toast('Valor enviado à Top.')};
 $('back').onclick=()=>show('hist');
 $('del').onclick=()=>{if(!confirm('Apagar esta corrida? Não dá para recuperar.'))return;H=H.filter(t=>t!==cur);saveH();show('hist')};
 
